@@ -1,0 +1,142 @@
+# Arquitetura proposta — simulador de alocação de memória
+
+## 1. Objetivo e limites
+
+Este documento planeja a implementação em Python do trabalho descrito em `context/description/descfinal.pdf`. O produto terá dois modos de uso: uma CLI interativa, que também executa roteiros, e uma aplicação visual passo a passo que carrega esses mesmos roteiros. Ambos usarão **o mesmo simulador e o mesmo interpretador de comandos**. Os slides em `context/slides/` dão a base conceitual: áreas contíguas livres e ocupadas, estratégias de encaixe, coalescência e compactação.
+
+O modelo é deliberadamente o de **alocação contígua de tamanho variável** pedido pelo enunciado. Endereços e tamanhos são inteiros em bytes; não há alinhamento, fragmentação interna, paginação, memória virtual, processos reais, concorrência ou persistência de estado. Recursos como buddy, slab e MMU, embora apareçam nos slides, não fazem parte deste simulador.
+
+## 2. Organização e fluxo
+
+```text
+CLI interativa / roteiro                  Janela visual (Tkinter)
+          │                                         │
+          │                                         ▼
+          │                                Player (histórico)
+          └──────────────┬──────────────────────────┘
+                         ▼
+                 Parser + Session (despacho)
+                         │
+                         ▼
+               MemorySimulator (núcleo)
+                    ┌──────────┼──────────┐
+                    ▼          ▼          ▼
+               seleção     compactação   métricas
+               de buraco
+                    └──────────┬──────────┘
+                               ▼
+                  estado de memória por blocos
+```
+
+O núcleo conhece apenas blocos, endereços, políticas de escolha e resultados. Não imprime, abre arquivos nem depende de Tkinter. O parser converte texto em comandos tipados; `Session` os despacha sem guardar histórico. Apenas `Player`, usado pela interface visual, conserva estados e resultados para avançar e voltar. A CLI e a janela somente apresentam resultados e coletam ações do usuário. Essa separação impede divergências entre a simulação textual e a visual.
+
+### Escolhas de Python
+
+Planeja-se Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para estados, blocos e resultados; `Enum` comum para algoritmos/opções; `typing.Optional` nas anotações opcionais; tuplas e anotações de tipo para expor estados somente para leitura; `argparse` para os modos de execução; `pathlib.Path` para roteiros; `float` para o intervalo decimal; e `tkinter`/`ttk` para a janela. O pacote ficará na raiz do repositório, permitindo `python -m memory_simulator` após o clone, sem instalação ou ajuste de `PYTHONPATH`. A interface gráfica depende de uma instalação do Python com Tk disponível, o que será explicado no README. Os testes podem usar `unittest`, sem dependência obrigatória de terceiros.
+
+### Representação da memória
+
+- `Block`: registro imutável com `start`, `size` e `id` (`None` significa livre). O intervalo ocupado é `[start, start + size)`, com fim exclusivo.
+- `MemoryState`: registro imutável com `total_size`, tupla de blocos ordenados por endereço, `next_id` e `next_fit_cursor`. Antes de `init`, a sessão não possui estado de memória.
+- A lista de blocos é o **vetor lógico da memória física**: os blocos cobrem todos os endereços de `0` a `total_size - 1`. Não se mantém um segundo vetor por byte como fonte de verdade; o mapa textual por byte é derivado desse estado. Isso evita duas representações mutáveis que poderiam divergir e mantém a operação sobre buracos proporcional ao número de blocos, não ao total de bytes.
+- Em todo estado válido: tamanhos são positivos; blocos não se sobrepõem nem deixam lacunas fora dos blocos livres; dois blocos livres nunca são adjacentes; IDs ativos são únicos; `next_id` é maior que qualquer ID já emitido; `0 <= next_fit_cursor <= total_size`. O valor `total_size` é possível quando a última alocação termina no fim da memória: a próxima busca dá a volta para zero.
+- Uma operação bem-sucedida constrói um novo `MemoryState`. Falhas retornam um erro estruturado e preservam exatamente o estado anterior. As telas recebem estados somente para leitura.
+
+`OperationResult` carregará os dados da mudança, além da mensagem: bloco criado ou liberado, buraco escolhido, buracos examinados na ordem, buracos unidos, movimentos do defrag e métricas de bytes/blocos movidos. Esses dados permitem destacar o passo atual sem tentar reconstruir a operação comparando desenhos.
+
+## 3. Contratos do simulador
+
+| Operação | Comportamento planejado |
+| --- | --- |
+| `init(tamanho)` | Aceita inteiro positivo, cria um único bloco livre, redefine o próximo ID para 1 e o ponteiro Next Fit para 0. É exigido antes dos outros comandos; nova chamada reinicia a memória. |
+| `alloc(tamanho, algoritmo)` | Aceita inteiro positivo e `first`, `best`, `worst` ou `next`. Escolhe um buraco, aloca **no início dele**, deixa a sobra livre, emite ID sequencial e resultado com rastreio da busca. Toda alocação bem-sucedida atualiza o ponteiro Next Fit para o fim do novo bloco, mesmo quando usa outro algoritmo; falha não consome ID nem move ponteiro. |
+| `free_id(id)` / `free_addr(endereço)` | Localizam apenas bloco alocado existente; `free_addr` exige seu endereço **inicial**. Liberam e unem buracos adjacentes. Não alteram o ponteiro Next Fit. Erro não altera o estado. |
+| `show()` | `MemorySimulator.show()` fornece uma visão somente para leitura. `cli.py` expõe `show()` para formatar e exibir o mapa em duas linhas (`#`/`.` e IDs), deixando explícito o método pedido no enunciado. |
+| `stats()` | Calcula total, ocupado, livre, quantidade de buracos, maior buraco livre e uso efetivo. Cada bloco ocupado usa exatamente seu tamanho solicitado. |
+| `defrag(opção)` | Preserva ordem relativa, tamanhos e IDs; produz no máximo um buraco. Informa blocos movidos e soma de seus tamanhos; redefine o ponteiro para 0, inclusive se nenhum bloco precisar se mover. |
+
+### Escolha dos buracos
+
+- **First Fit:** primeiro buraco suficiente em ordem crescente de endereço.
+- **Best Fit:** menor buraco suficiente; empate pelo menor endereço.
+- **Worst Fit:** maior buraco suficiente; empate pelo menor endereço.
+- **Next Fit:** começa no primeiro buraco cujo fim exclusivo seja maior que o ponteiro. Se o ponteiro estiver dentro do buraco, examina o **buraco inteiro** e, se couber, aloca no **início** dele. Prossegue por endereço crescente, retorna ao início após o fim da memória e examina cada buraco no máximo uma vez. A ordem dos buracos examinados integra o resultado da operação.
+
+Se nenhum buraco comportar o pedido, o resultado deve permitir à CLI exibir exatamente `Erro: sem espaço contíguo para <N> bytes (livre total: X, maior buraco: Y)`; a janela mostra a mesma mensagem. Outros erros de comando ou endereço recebem mensagens claras, sem mudança de memória.
+
+### Compactação
+
+- `init`: todos os blocos ocupados ficam colados ao fim; o único espaço livre fica no início.
+- `end`: todos os blocos ocupados ficam colados ao início; o espaço livre fica no fim.
+- `opt`: para `n` blocos ocupados, avalia cada corte `k` de `0` a `n`. Os `k` primeiros ficam colados ao início e os demais ao fim. O custo é a soma dos tamanhos **somente dos blocos cujo endereço inicial muda**. Escolhe o menor custo; no empate, o maior `k`. Isso reproduz o exemplo do enunciado em que `k=2` vence `k=1` com o mesmo custo.
+
+O planejador de compactação calcula destinos e movimentos antes de publicar o novo estado. Casos sem blocos ocupados ou sem espaço livre também seguem as regras acima, sem criar bloco de tamanho zero.
+
+### Estatísticas e apresentação textual
+
+`ocupado = soma dos tamanhos ocupados`, `livre = total - ocupado`, `buracos = número de blocos livres`, `maior buraco = máximo dos tamanhos livres` (zero se não houver) e `uso efetivo = 100 × ocupado / total`, com duas casas decimais na apresentação. Fragmentação externa é reportada como **quantidade de buracos**, exatamente como definida no trabalho; não se inventa uma taxa adicional.
+
+O `show` gera as duas linhas por endereço do exemplo e lista os blocos ativos com `id`, endereço e tamanho. Para até 64 bytes e IDs de um dígito, o formato do exemplo é preservado. Para memórias maiores, o mapa é quebrado em trechos de até 64 bytes, com o intervalo de endereços indicado em cada trecho; isso evita linhas de milhares de colunas. Para IDs de dois ou mais dígitos, o formatador amplia igualmente a largura de cada célula nas duas linhas, preservando alinhamento e ID completo. **O enunciado não define a representação de IDs ≥ 10**: essa largura variável é uma decisão local e pode produzir saída diferente de um comparador automático que presuma outro formato. A lista textual de blocos mantém o ID exato em todos os casos.
+
+## 4. Comandos, roteiro e histórico
+
+O parser único reconhece `init`, `alloc`, `freeid`, `freeaddr`, `show`, `stats` e `defrag`, valida quantidade e tipo de argumentos e preserva número de linha para diagnósticos em roteiros. A CLI aceita entrada interativa e execução de arquivo. O roteiro usa uma linha por comando; linhas vazias e linhas cujo primeiro caractere após espaços seja `#` são ignoradas. Na visualização, `show` e `stats` são ignorados e não contam como passos; na CLI são executados normalmente. O roteiro não escolhe um algoritmo global: cada `alloc` traz o seu.
+
+Ao carregar um roteiro visual, o parser verifica **todas as linhas** antes de iniciar a reprodução e informa linha e motivo de erro sintático. Erros de execução, como falta de espaço ou ID inexistente, são resultados do respectivo passo: aparecem na tela, deixam o estado intacto e podem ser desfeitos. Um roteiro válido começa com `init` antes de operações de memória, podendo conter outro `init` para reiniciar a simulação.
+
+`Player` mantém a lista de comandos executáveis, o índice do passo atual, os resultados e os `MemoryState` imutáveis de antes/depois de cada passo. `Avançar` executa exatamente um comando por meio de `Session`; `Voltar` restaura o estado anterior, inclusive contador de IDs e ponteiro; `Reiniciar` volta ao estado sem memória anterior ao primeiro comando. Se o usuário voltar e avançar de novo, `Player` usa o resultado já registrado até aquele ponto, garantindo o mesmo estado e a mesma anotação visual. A reprodução automática é controlada pela janela com `Tk.after`, sem threads: converte o texto com `float(texto.replace(',', '.'))`, rejeita valores não finitos ou menores/iguais a zero e converte segundos para milissegundos, usando no mínimo 1 ms. Pausa no fim e antes de avanço/volta manuais.
+
+## 5. Interface visual planejada
+
+A janela Tkinter terá seletor de arquivo, comando e contador `passo/total`, controles `Avançar`, `Voltar`, `Reproduzir`, `Pausar` e `Reiniciar`, campo do intervalo e painel de estatísticas. O desenho inicial será um mapa proporcional de toda a memória, com régua de endereços, preenchimento distinto para livre/ocupado e cor estável por ID. Cada bloco ocupado aparecerá com ID, endereço e tamanho; uma lista lateral mantém esses dados legíveis quando um bloco for estreito. Zoom e rolagem ficam fora do MVP e só serão considerados se os testes da interface mostrarem necessidade.
+
+O resultado da operação destacará o bloco alocado/liberado, buraco escolhido e examinados, fusões de buracos e deslocamentos do defrag, conforme o caso. A posição do ponteiro Next Fit será marcada na régua e exibida numericamente. A mensagem de falha de `alloc` ficará visível no passo correspondente. Mudanças serão identificadas também por texto ou contorno, para não depender apenas de cor. A UI redesenha a partir do estado e do resultado do passo; ela não implementa regras de alocação.
+
+## 6. Arquivos planejados
+
+Os caminhos de código e testes abaixo descrevem o projeto **a implementar depois**. O pacote na raiz dispensa instalação para a execução básica; os documentos de planejamento e o `.gitignore` já existem.
+
+| Arquivo | Função |
+| --- | --- |
+| `README.md` | Instruções finais de execução sem instalação obrigatória: CLI interativa e por roteiro, abertura da janela, carregamento de roteiro e exemplos de uso. O arquivo já existe e será ampliado na implementação. |
+| `AGENTS.md` | Instruções para futuros agentes de desenvolvimento: fontes, requisitos obrigatórios, padrões de código, comentários, testes e atualização da documentação. |
+| `.gitignore` | Exclui arquivos locais e gerados do versionamento, preservando fontes, roteiros e PDFs de referência. |
+| `docs/architecture.md` | Contratos, decisões e mapa dos componentes do projeto (este documento). |
+| `docs/implementation-decisions.md` | Registro das estruturas de dados, classes, escolhas de Python, regras de transição e critérios de validação; será atualizado conforme o código surgir. |
+| `docs/user-stories.md` | Backlog ordenado por épicos, com dependências, passos, critérios de aceite e matriz de cobertura do trabalho. |
+| `memory_simulator/__init__.py` | Identifica o pacote e expõe apenas a API pública necessária. |
+| `memory_simulator/__main__.py` | Ponto de entrada de `python -m memory_simulator` logo após o clone; seleciona `cli`, `run <arquivo>` ou `visual [arquivo]`. |
+| `memory_simulator/model.py` | Tipos do domínio: bloco, estado, algoritmos/opções, estatísticas, rastreio e resultado de operação. |
+| `memory_simulator/allocation.py` | Seleção do buraco para os quatro algoritmos e registro da ordem de inspeção; não modifica memória. |
+| `memory_simulator/compaction.py` | Planejamento dos destinos de `init`, `end` e `opt` e cálculo dos movimentos. |
+| `memory_simulator/simulator.py` | API `MemorySimulator`: inicializar, alocar, liberar, coalescer, compactar, expor estado para `show` e calcular `stats`; aplica transições atômicas e preserva invariantes. |
+| `memory_simulator/commands.py` | Tipos e parser dos comandos de linha e dos roteiros; valida sintaxe e mantém referência à linha original. |
+| `memory_simulator/session.py` | Despacho dos comandos para o simulador, sem armazenamento de histórico; usado pela CLI e pelo `Player`. |
+| `memory_simulator/player.py` | Histórico e índice do roteiro visual; avança, volta e reinicia restaurando estados e resultados completos. |
+| `memory_simulator/text_view.py` | Formatação do `show` em trechos de 64 bytes, `stats`, mensagens de erro e resumo de `defrag`, sem alterar estado. |
+| `memory_simulator/cli.py` | Laço interativo e execução textual de roteiros; expõe `show()` para formatar e exibir o estado; trata erros de uso. |
+| `memory_simulator/memory_canvas.py` | Desenho proporcional do mapa, régua, blocos, ponteiro, cores e destaques no Canvas do Tkinter. |
+| `memory_simulator/visual.py` | Janela Tkinter, seleção de arquivo, controles, temporização da reprodução e atualização dos painéis a partir do `Player`. |
+| `examples/nextfit.cmd` | Roteiro do exemplo oficial de Next Fit para demonstração e verificação manual. |
+| `examples/defrag.cmd` | Roteiro curto com liberação e as opções de compactação para demonstração. |
+| `examples/compare.cmd` | Cenário reproduzível para comparar os quatro algoritmos trocando as estratégias dos comandos de alocação. |
+| `tests/test_allocation.py` | Casos de escolha, empate, divisão de buraco, falha sem mutação e sem consumo de ID, Next Fit e sua volta circular. |
+| `tests/test_simulator.py` | Operações do simulador: inicialização, liberação por ID/endereço, coalescência dos dois lados, estatísticas, erros e invariantes. |
+| `tests/test_compaction.py` | Layouts `init`/`end`/`opt`, desempate de `k`, custos, preservação de ordem/IDs e reinício do ponteiro. |
+| `tests/test_commands_session.py` | Parser, execução do mesmo roteiro pela CLI e pelo despacho compartilhado, validação de linhas e ausência de histórico na `Session`. |
+| `tests/test_player.py` | Ignorar `show`/`stats` no visual, avanço, volta, reinício e restauração exata de IDs e ponteiro. |
+| `tests/test_presentations.py` | Texto das duas linhas, quebra em 64 colunas, IDs com vários dígitos, estatísticas e conteúdo dos resultados usados pelo desenho visual. |
+
+As pastas `context/description/` e `context/slides/` permanecem como material de referência; não participam da execução.
+
+## 7. Verificação e sequência de implementação
+
+O detalhamento desta sequência está em `docs/user-stories.md`: cada história tem dependências e critérios de aceite próprios. Os épicos de comandos e compactação compartilham apenas os contratos necessários; CLI e histórico visual podem ser desenvolvidos separadamente sobre o despacho comum.
+
+1. Implementar modelo, invariantes e operações básicas, cobrindo os exemplos do enunciado.
+2. Implementar escolha dos quatro algoritmos e compactação, com testes para casos de borda e desempates.
+3. Implementar parser, CLI e execução de roteiro; conferir a saída e os valores dos exemplos oficiais.
+4. Implementar `Player` reversível e janela visual; verificar manualmente escala, rótulos, destaques, ponteiro e controles de reprodução, além dos testes de histórico.
+5. Completar README e documentação das decisões tomadas; executar a suíte e os roteiros de exemplo.
+
+Os testes principais devem confirmar também memória totalmente livre/ocupada, coalescência dos dois lados, endereço interno inválido em `freeaddr`, Next Fit com ponteiro dentro de buraco ou em `total_size`, operações antes de `init`, reinit e `defrag` sem movimentos. A UI será conferida com roteiro contendo falha de alocação, liberação com fusão e `defrag opt`, pois esses casos exigem mais do que comparar apenas o mapa final.

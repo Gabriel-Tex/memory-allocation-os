@@ -1,0 +1,84 @@
+# Decisões de implementação
+
+## Estado do documento
+
+Este é o registro das decisões **planejadas** para o simulador. Ainda não há código implementado. Durante o desenvolvimento, cada decisão deverá ser confirmada ou corrigida aqui para que o documento descreva a implementação real entregue. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
+
+As entregas estão divididas em 24 histórias e sete épicos em `docs/user-stories.md`. Use os critérios de aceite de cada história para confirmar as decisões descritas aqui e a matriz final para conferir a cobertura do enunciado. Essa divisão organiza a implementação sem adicionar camadas ao simulador.
+
+## Modelo de memória
+
+O simulador representará uma memória física contígua de tamanho fixo após `init`. Endereços serão deslocamentos inteiros em bytes, começando em zero. A unidade de alocação é um byte; não haverá alinhamento, páginas, segmentos ou reserva de espaço adicional dentro dos blocos.
+
+### Estrutura de cada bloco
+
+`Block`, definido em `memory_simulator/model.py`, será uma `dataclass` imutável com:
+
+| Campo | Tipo previsto | Significado |
+| --- | --- | --- |
+| `start` | `int` | Primeiro endereço do bloco. |
+| `size` | `int` | Número de bytes do bloco; sempre positivo. |
+| `id` | `Optional[int]` | Identificador de alocação. `None` indica um bloco livre; um inteiro positivo indica um bloco ocupado. |
+
+O fim do bloco é calculado como `start + size` e é **exclusivo**. Não se armazena `end`, `is_free` ou `used_size` separadamente: esses valores são derivados dos campos acima. Isso evita estados contraditórios. No modelo pedido, `used_size == size` para todo bloco alocado, pois não existe fragmentação interna.
+
+Os blocos são mantidos em uma tupla, na ordem dos endereços. Eles cobrem toda a memória sem sobreposição ou lacunas. Dois blocos livres adjacentes são sempre unidos após uma liberação. O ID identifica uma alocação, não uma posição; por isso, é preservado quando o bloco se move na compactação. IDs são emitidos em sequência a partir de 1, não são reutilizados e falhas não consomem ID.
+
+### Estado completo
+
+`MemoryState`, também imutável, reúne `total_size`, `blocks`, `next_id` e `next_fit_cursor`. A sessão usa ausência de estado antes do primeiro `init`. `init` cria um único bloco livre e redefine contador e ponteiro; uma chamada posterior reinicia a simulação. O ponteiro guarda o endereço imediatamente após a **última alocação bem-sucedida, qualquer que seja o algoritmo**. Pode valer `total_size`; nesse caso, a próxima busca Next Fit dá a volta ao início. Liberação, falha de alocação e erro não o movem; `defrag` o redefine para zero.
+
+A tupla de blocos representa um vetor **lógico** da memória física. Não haverá uma segunda lista mutável com uma posição por byte. O `show` expande os blocos por byte apenas ao formatar a saída. Essa decisão mantém uma única fonte de verdade, evita sincronização entre estruturas redundantes e não faz o custo da escolha de buracos crescer com o tamanho total da memória. A lista por byte é um produto de apresentação, não o estado do alocador.
+
+## Classes, tipos e responsabilidades
+
+| Tipo ou componente | Responsabilidade |
+| --- | --- |
+| `Block` | Descrever um intervalo livre ou ocupado e seus dados de controle. |
+| `MemoryState` | Congelar um estado completo, inclusive ID seguinte e ponteiro Next Fit; servir como snapshot para voltar. |
+| `FitAlg` e `DefragOption` | Limitar algoritmos e opções a valores válidos; previstos como `Enum` comum. |
+| `Statistics` | Transportar as métricas calculadas sem texto de apresentação. |
+| `OperationResult` | Transportar sucesso/erro e informações do passo: bloco afetado, buraco escolhido, ordem de inspeção, coalescência, movimentos e custos. |
+| `MemorySimulator` | Expor `init`, `alloc`, `free_id`, `free_addr`, `show`, `stats` e `defrag`; aplicar alterações atômicas ao estado. |
+| `Session` | Despachar um comando para o simulador sem guardar histórico; usada pela CLI e pelo reprodutor visual. |
+| `Player` | Guardar estados, resultados e índice do roteiro visual para avançar, voltar e reiniciar. |
+| Parser de comandos | Converter texto em comandos tipados; validar sintaxe e reportar linha do roteiro. |
+| CLI e janela Tkinter | Coletar ações e apresentar estado/resultados; não escolher buracos nem alterar blocos diretamente. |
+
+A versão mínima planejada é Python 3.9. Serão usadas `dataclass(frozen=True)`, `Enum`, `typing.Optional`, tuplas e anotações de tipo compatíveis com essa versão. Não serão usados `StrEnum`, `slots=True` em `dataclass` ou uniões escritas com `|`. O pacote ficará em `memory_simulator/` na raiz: `python -m memory_simulator` funcionará sem instalação, `pyproject.toml` ou ajuste de `PYTHONPATH`. A classe `MemorySimulator` é uma fachada pequena para as operações exigidas pelo professor; os cálculos específicos ficam em funções de `allocation.py` e `compaction.py`. Não será criada uma classe para cada estratégia de encaixe: quatro funções/ramificações sobre a mesma sequência de buracos são suficientes neste escopo. Também não há necessidade de repositório, banco de dados, barramento de eventos ou framework de interface.
+
+## Regras de transição
+
+1. O parser valida a forma do comando; o simulador valida as precondições de estado e domínio. Tamanho de memória e pedido de alocação devem ser inteiros positivos. `free_addr` aceita somente o início exato de um bloco ocupado.
+2. Uma operação calcula o novo conjunto de blocos antes de publicá-lo. Se falhar, retorna um resultado de erro e mantém o mesmo `MemoryState`, incluindo contador e ponteiro. Erros esperados são dados do resultado; falhas de programação continuam sendo exceções.
+3. Toda alocação ocupa o início do buraco escolhido. Se houver sobra, ela permanece livre como bloco seguinte. O ID é atribuído apenas depois de encontrada uma posição válida.
+4. Toda liberação converte o bloco ocupado em livre e une buracos contíguos nos dois lados. O resultado registra os blocos unidos para a interface visual.
+5. `MemorySimulator.show()` fornece uma visão somente para leitura; `cli.py` também expõe `show()`, que chama o simulador, passa o estado ao formatador de `text_view.py` e exibe o mapa. Assim o método de exibição pedido pelo professor fica evidente sem acoplar impressão ao núcleo. `stats` soma tamanhos ocupados, conta blocos livres e calcula o maior buraco. O uso efetivo é `ocupado / total_size`, formatado como porcentagem com duas casas decimais.
+
+As invariantes são: `total_size > 0` após `init`; todos os blocos têm tamanho positivo; o primeiro começa em zero; cada bloco começa no fim do anterior; o último termina em `total_size`; não existem livres adjacentes; IDs ativos são únicos; e `0 <= next_fit_cursor <= total_size`. Os testes devem verificar essas condições após cada transição importante, inclusive quando uma operação falha.
+
+### Estratégias de alocação
+
+`allocation.py` recebe os buracos ordenados e devolve o escolhido junto com a sequência examinada. First Fit escolhe o primeiro suficiente. Best Fit escolhe o suficiente de menor tamanho. Worst Fit escolhe o suficiente de maior tamanho. Empates em Best/Worst Fit são resolvidos pelo menor endereço. Next Fit começa no primeiro buraco cujo fim seja maior que o ponteiro, examina esse buraco inteiro, percorre os demais e volta a zero uma única vez. Cada buraco é examinado no máximo uma vez. O ponteiro passa ao fim do bloco alocado, inclusive se a estratégia usada foi First, Best ou Worst Fit.
+
+Quando nenhum buraco comporta o pedido, o simulador informa livre total e maior buraco para a mensagem prescrita: `Erro: sem espaço contíguo para <N> bytes (livre total: X, maior buraco: Y)`. A falha é um passo visível no roteiro, mas não altera memória.
+
+### Compactação
+
+`compaction.py` planeja posições antes de alterar o estado. `init` cola os blocos ocupados ao fim; `end`, ao início. `opt` avalia todos os cortes `k` entre zero e o número de blocos ocupados: os primeiros `k` vão para o início, os demais para o fim. O custo é a **soma dos tamanhos dos blocos cujo endereço inicial mudou**, não a distância percorrida. O corte de menor custo vence; em empate, vence o maior `k`. A ordem e os IDs não mudam. O resultado lista movimentos `origem → destino`, quantidade de blocos movidos e bytes deslocados. O estado final contém no máximo um buraco, desde que haja bytes livres, e o ponteiro volta a zero.
+
+## Comandos, visualização e reversão
+
+`commands.py` interpreta tanto a CLI quanto arquivos de roteiro. Linhas vazias e comentários iniciados por `#` após espaços iniciais são ignorados. A CLI executa `show` e `stats`; a visualização os ignora e não os conta como passos. Cada `alloc` fornece explicitamente seu algoritmo. Erros de sintaxe em roteiros são apresentados com número de linha antes do início da reprodução; erros de execução aparecem no passo correspondente. `Session` despacha comandos, mas não retém estados anteriores, de modo que a CLI não acumula histórico ao executar roteiros longos.
+
+`Player`, exclusivo do modo visual, guarda `MemoryState` imutáveis e `OperationResult`. Ao voltar, restaura o estado anterior completo, não apenas o desenho; isso recupera o próximo ID e o ponteiro. Avançar novamente pode reutilizar o resultado já calculado. `Tk.after` controla a reprodução no próprio laço da interface; não serão necessárias threads. O intervalo é lido com `float(texto.replace(',', '.'))`, aceitando `0,5` e `0.5`; valores não finitos ou menores/iguais a zero são rejeitados. Após converter para milissegundos, o agendamento usa no mínimo 1 ms.
+
+O Canvas inicial desenha toda a memória proporcionalmente e inclui régua de endereços, cores por ID e uma lista lateral com ID, endereço e tamanho. `OperationResult` informa o que destacar: buraco escolhido/examinado, bloco alocado/liberado, fusões e movimentos. Rótulos ou contornos tornam a informação legível sem depender só de cor. Zoom e rolagem não entram no MVP.
+
+A CLI formata o mapa em duas linhas por trecho de até 64 bytes. Até 64 bytes e com IDs de um dígito, mantém o formato do exemplo. Trechos adicionais mostram seus intervalos de endereços. Se houver IDs com mais de um dígito, aumenta a largura de **cada célula de byte** nas duas linhas, preservando o alinhamento e exibindo o ID completo. O enunciado não especifica como imprimir IDs ≥ 10; esta escolha fica registrada porque pode diferir de uma comparação automática que espere outro formato. Quebrar em 64 colunas limita a largura de uma saída como `init 100000`, sem omitir bytes.
+
+## Comentários, documentação e validação
+
+O código entregue deve estar devidamente comentado para análise. Docstrings explicarão o contrato de APIs públicas; comentários internos registrarão regras que não sejam evidentes pela leitura do código, especialmente o início da busca Next Fit, o critério do `opt`, a coalescência e a restauração do histórico. Não se acrescentarão comentários que apenas repitam uma instrução óbvia. Nomes, tipos e testes também devem tornar as decisões verificáveis.
+
+Os testes previstos cobrem os exemplos do enunciado e as bordas: empate dos encaixes, ponteiro dentro de buraco e no fim da memória, falha sem mutação, ID não reutilizado, endereço interno inválido, coalescência dos dois lados, estatísticas, custo e desempate de `opt`, e volta/reinício exatos. `tests/test_simulator.py` concentra os contratos do simulador; `tests/test_player.py` cobre o histórico separado. A interface visual exige inspeção manual dos destaques, rótulos, escala, controles e temporização. O README explicará como executar CLI, roteiro e janela. Este documento será atualizado quando a implementação confirmar ou alterar cada decisão.

@@ -1,0 +1,46 @@
+# Python e empacotamento
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+build/
+dist/
+.eggs/
+pip-wheel-metadata/
+
+# Ambientes locais
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Testes e análise local
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.pytype/
+.pyre/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+junit.xml
+htmlcov/
+
+# Editores e sistema operacional
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Arquivos gerados localmente
+tmp/
+temp/
+*.log
