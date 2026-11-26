@@ -4,7 +4,7 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-O núcleo está sendo implementado por histórias. US-01 a US-08 fornecem `MemorySimulator.init()`, `alloc()` com First, Best, Worst e Next Fit, `free_id()` e `free_addr()` com coalescência, `stats()` e `defrag(DefragOption.END)`, além de blocos e snapshots imutáveis. `defrag end` agrupa os ocupados no início e informa os movimentos e bytes deslocados. Os modos `init` e `opt`, CLI, parser e simulação visual ainda estão planejados. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+O núcleo está sendo implementado por histórias. US-01 a US-09 fornecem `MemorySimulator.init()`, `alloc()` com First, Best, Worst e Next Fit, `free_id()` e `free_addr()` com coalescência, `stats()` e `defrag()` nos modos `END` e `INIT`, além de blocos e snapshots imutáveis. A compactação informa movimentos e bytes deslocados. O modo `OPT`, CLI, parser e simulação visual ainda estão planejados. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 Exemplo da API disponível nesta etapa, executado na raiz do repositório:
 

@@ -1,6 +1,6 @@
 # Instruções para desenvolvimento neste repositório
 
-Estado atual: US-01 a US-08 implementadas no núcleo: snapshots imutáveis, `init`, First/Best/Worst/Next Fit, `free_id`/`free_addr` com coalescência, `stats()` e `defrag end` com relatório de movimentos. Antes de `init`, `stats()` levanta `ValueError` sem mutação. Execute `python -m unittest discover -s tests -v` para verificar a etapa. Os outros modos de compactação e as interfaces seguem `docs/user-stories.md`.
+Estado atual: US-01 a US-09 implementadas no núcleo: snapshots imutáveis, `init`, First/Best/Worst/Next Fit, `free_id`/`free_addr` com coalescência, `stats()` e `defrag end/init` com relatório de movimentos. Antes de `init`, `stats()` levanta `ValueError` sem mutação. Execute `python -m unittest discover -s tests -v` para verificar a etapa. `defrag opt` e as interfaces seguem `docs/user-stories.md`.
 
 ## Contexto e ordem das fontes
 

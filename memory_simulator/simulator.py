@@ -156,7 +156,7 @@ class MemorySimulator:
             return OperationResult(False, "Erro: opção de compactação inválida")
 
         occupied_count = sum(block.id is not None for block in state.blocks)
-        cut = occupied_count
+        cut = 0 if option is DefragOption.INIT else occupied_count
         blocks, movements = layout_for_cut(state, cut)
         # A construção valida a cobertura e a coalescência antes de publicar.
         self._state = MemoryState(state.total_size, blocks, state.next_id, 0)

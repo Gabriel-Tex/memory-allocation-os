@@ -18,6 +18,7 @@ class DefragOption(Enum):
     """Posições disponíveis para o espaço livre após a compactação."""
 
     END = "end"
+    INIT = "init"
 
 
 @dataclass(frozen=True)

@@ -181,6 +181,8 @@ Objetivo: recuperar espaço contíguo, preservando identidade e ordem dos blocos
 
 ### US-09 — Compactar deixando espaço livre no início
 
+**Estado:** concluída na API do núcleo. **Evidência:** `python -m unittest discover -s tests -v` verifica o exemplo oficial de 64 bytes (`@48`/`@58`, dois movimentos e 16 bytes), casos vazio, cheio e já compactado, além da preservação de ID e reset do ponteiro em `tests/test_compaction.py`.
+
 **História e descrição:** como estudante, quero executar `defrag init` para observar os mesmos blocos agrupados no fim da memória.
 
 **Dependências:** US-01 a US-03; compartilha com US-08 o contrato de movimentos e custos, mas pode ser implementada separadamente.

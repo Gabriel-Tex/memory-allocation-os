@@ -56,5 +56,43 @@ class EndCompactionTests(unittest.TestCase):
         self.assertIs(simulator.state, before)
 
 
+class InitCompactionTests(unittest.TestCase):
+    def test_official_init_example(self) -> None:
+        simulator = fragmented_example()
+        result = simulator.defrag(DefragOption.INIT)
+        self.assertEqual(result.movements, (
+            BlockMovement(Block(0, 10, 1), Block(48, 10, 1)),
+            BlockMovement(Block(18, 6, 3), Block(58, 6, 3)),
+        ))
+        self.assertEqual((result.moved_blocks, result.moved_bytes, result.cut), (2, 16, 0))
+        self.assertEqual(simulator.state, MemoryState(
+            64, (Block(0, 48), Block(48, 10, 1), Block(58, 6, 3)), 4, 0
+        ))
+
+    def test_empty_full_and_already_at_end(self) -> None:
+        for sizes, expected in (
+            ((), (Block(0, 16),)),
+            ((16,), (Block(0, 16, 1),)),
+        ):
+            with self.subTest(sizes=sizes):
+                simulator = MemorySimulator()
+                simulator.init(16)
+                for size in sizes:
+                    simulator.alloc(size, FitAlg.FIRST)
+                next_id = simulator.state.next_id
+                result = simulator.defrag(DefragOption.INIT)
+                self.assertEqual((result.moved_blocks, result.moved_bytes), (0, 0))
+                self.assertEqual(simulator.state, MemoryState(16, expected, next_id, 0))
+
+        simulator = MemorySimulator()
+        simulator.init(16)
+        simulator.alloc(6, FitAlg.FIRST)
+        simulator.defrag(DefragOption.INIT)
+        before = simulator.state
+        result = simulator.defrag(DefragOption.INIT)
+        self.assertEqual(result.movements, ())
+        self.assertEqual(simulator.state, before)
+
+
 if __name__ == "__main__":
     unittest.main()

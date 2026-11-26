@@ -1,6 +1,6 @@
 """Núcleo de alocação contígua de memória.
 
-As operações disponíveis nesta etapa incluem compactação END.
+As operações disponíveis nesta etapa incluem compactação END e INIT.
 """
 
 from .model import Block, BlockMovement, DefragOption, FitAlg, MemoryState, OperationResult, Statistics
