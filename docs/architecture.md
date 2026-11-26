@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: o modelo, a inicialização, First, Best e Worst Fit e liberação por ID e endereço de US-01 a US-05 estão implementados. Os demais componentes descritos aqui continuam planejados.
+Estado: o modelo, a inicialização, First, Best, Worst e Next Fit e liberação por ID e endereço de US-01 a US-06 estão implementados. Os demais componentes descritos aqui continuam planejados.
 
 ## 1. Objetivo e limites
 
@@ -44,7 +44,7 @@ Planeja-se Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para esta
 - Em todo estado válido: tamanhos são positivos; blocos não se sobrepõem nem deixam lacunas fora dos blocos livres; dois blocos livres nunca são adjacentes; IDs ativos são únicos; `next_id` é maior que qualquer ID ativo; `0 <= next_fit_cursor <= total_size`. O valor `total_size` é possível quando a última alocação termina no fim da memória: a próxima busca dá a volta para zero.
 - Uma operação bem-sucedida constrói um novo `MemoryState`. Falhas retornam um erro estruturado e preservam exatamente o estado anterior. As telas recebem estados somente para leitura.
 
-`OperationResult` já carrega sucesso, mensagem, bloco afetado, buraco escolhido, buracos examinados, vizinhos livres absorvidos na liberação e buraco final. Best e Worst Fit registram todos os buracos examinados, pois a escolha requer comparar todos eles. As etapas seguintes acrescentarão movimentos do defrag e métricas de bytes/blocos movidos. Esses dados permitem destacar o passo atual sem tentar reconstruir a operação comparando desenhos.
+`OperationResult` já carrega sucesso, mensagem, bloco afetado, buraco escolhido, buracos examinados, vizinhos livres absorvidos na liberação e buraco final. Best e Worst Fit registram todos os buracos examinados, pois a escolha requer comparar todos eles. Next Fit registra a ordem circular até encontrar espaço ou esgotar os buracos. As etapas seguintes acrescentarão movimentos do defrag e métricas de bytes/blocos movidos. Esses dados permitem destacar o passo atual sem tentar reconstruir a operação comparando desenhos.
 
 ## 3. Contratos do simulador
 
@@ -96,7 +96,7 @@ O resultado da operação destacará o bloco alocado/liberado, buraco escolhido 
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `simulator.py`, `__init__.py`, `tests/test_simulator.py` e `tests/test_allocation.py` já existem para US-01 a US-05; os outros módulos de código permanecem planejados.
+Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `simulator.py`, `__init__.py`, `tests/test_simulator.py` e `tests/test_allocation.py` já existem para US-01 a US-06; os outros módulos de código permanecem planejados.
 
 | Arquivo | Função |
 | --- | --- |

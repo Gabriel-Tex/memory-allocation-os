@@ -41,7 +41,7 @@ class FirstFitTests(unittest.TestCase):
         for size in (0, -1, "2", 2.0, True, None):
             self.assertFalse(simulator.alloc(size, FitAlg.FIRST).success)
             self.assertIs(simulator.state, before)
-        self.assertFalse(simulator.alloc(1, FitAlg.NEXT).success)
+        self.assertFalse(simulator.alloc(1, "next").success)
         self.assertIs(simulator.state, before)
         self.assertTrue(simulator.alloc(8, FitAlg.FIRST).success)
         before = simulator.state
@@ -104,6 +104,96 @@ class BestWorstFitTests(unittest.TestCase):
                 self.assertEqual(result.message, "Erro: sem espaço contíguo para 15 bytes (livre total: 30, maior buraco: 14)")
                 self.assertEqual(result.examined_holes, (Block(0, 10), Block(20, 6), Block(40, 14)))
                 self.assertIs(simulator.state, before)
+
+    def test_professor_interactive_example_uses_best_fit(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(64)
+        simulator.alloc(10, FitAlg.FIRST)
+        simulator.alloc(8, FitAlg.FIRST)
+        simulator.free_id(2)
+        result = simulator.alloc(6, FitAlg.BEST)
+        self.assertEqual(result.affected_block, Block(10, 6, 3))
+        self.assertEqual(
+            simulator.state,
+            MemoryState(64, (Block(0, 10, 1), Block(10, 6, 3), Block(16, 48)), 4, 16),
+        )
+
+
+class NextFitTests(unittest.TestCase):
+    def test_official_32_byte_example_and_circular_trace(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(32)
+        for block_id in (1, 2, 3):
+            result = simulator.alloc(8, FitAlg.NEXT)
+            self.assertEqual(result.affected_block, Block((block_id - 1) * 8, 8, block_id))
+        self.assertEqual(simulator.state.next_fit_cursor, 24)
+        simulator.free_id(1)
+        self.assertEqual(simulator.state.next_fit_cursor, 24)
+
+        fourth = simulator.alloc(4, FitAlg.NEXT)
+        self.assertEqual(fourth.affected_block, Block(24, 4, 4))
+        self.assertEqual(fourth.examined_holes, (Block(24, 8),))
+        self.assertEqual(simulator.state.next_fit_cursor, 28)
+
+        fifth = simulator.alloc(6, FitAlg.NEXT)
+        self.assertEqual(fifth.affected_block, Block(0, 6, 5))
+        self.assertEqual(fifth.examined_holes, (Block(28, 4), Block(0, 8)))
+        self.assertEqual(
+            simulator.state,
+            MemoryState(
+                32,
+                (
+                    Block(0, 6, 5), Block(6, 2), Block(8, 8, 2),
+                    Block(16, 8, 3), Block(24, 4, 4), Block(28, 4),
+                ),
+                6, 6,
+            ),
+        )
+
+    def test_cursor_inside_hole_examines_whole_hole_and_allocates_at_start(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(20)
+        simulator.alloc(10, FitAlg.FIRST)
+        simulator.alloc(5, FitAlg.FIRST)
+        simulator.free_id(2)
+        self.assertEqual(simulator.state.next_fit_cursor, 15)
+        result = simulator.alloc(6, FitAlg.NEXT)
+        self.assertEqual(result.chosen_hole, Block(10, 10))
+        self.assertEqual(result.examined_holes, (Block(10, 10),))
+        self.assertEqual(result.affected_block, Block(10, 6, 3))
+        self.assertEqual(simulator.state.next_fit_cursor, 16)
+
+    def test_cursor_at_memory_end_wraps_to_zero(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(16)
+        simulator.alloc(16, FitAlg.FIRST)
+        self.assertEqual(simulator.state.next_fit_cursor, 16)
+        simulator.free_id(1)
+        result = simulator.alloc(4, FitAlg.NEXT)
+        self.assertEqual(result.examined_holes, (Block(0, 16),))
+        self.assertEqual(result.affected_block, Block(0, 4, 2))
+        self.assertEqual(simulator.state.next_fit_cursor, 4)
+
+    def test_failure_examines_each_hole_once_and_preserves_state(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(24)
+        for _ in range(3):
+            simulator.alloc(8, FitAlg.FIRST)
+        simulator.free_id(1)
+        simulator.free_id(3)
+        before = simulator.state
+        result = simulator.alloc(9, FitAlg.NEXT)
+        self.assertFalse(result.success)
+        self.assertEqual(result.message, "Erro: sem espaço contíguo para 9 bytes (livre total: 16, maior buraco: 8)")
+        self.assertEqual(result.examined_holes, (Block(0, 8), Block(16, 8)))
+        self.assertIs(simulator.state, before)
+
+    def test_init_resets_cursor_and_id_after_next_fit(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(8)
+        simulator.alloc(4, FitAlg.NEXT)
+        simulator.init(12)
+        self.assertEqual(simulator.state, MemoryState(12, (Block(0, 12),), 1, 0))
 
 
 if __name__ == "__main__":

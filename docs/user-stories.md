@@ -124,6 +124,8 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 
 ### US-06 — Alocar com Next Fit
 
+**Estado:** concluída para a API atual. **Evidência:** `python -m unittest discover -s tests -v` reproduz o roteiro oficial de 32 bytes, verifica ordem circular, ponteiro dentro do buraco e no fim da memória, falha sem mutação e reinicialização de ID/ponteiro em `tests/test_allocation.py`. O reset por `defrag` será integrado com E2.
+
 **História e descrição:** como estudante, quero continuar a busca a partir do ponteiro para entender a diferença entre Next Fit e First Fit.
 
 **Dependências:** US-02 e US-03.

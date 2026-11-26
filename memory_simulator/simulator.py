@@ -29,17 +29,17 @@ class MemorySimulator:
         return OperationResult(True, "Memória inicializada com {} bytes".format(size))
 
     def alloc(self, size: int, algorithm: FitAlg) -> OperationResult:
-        """Aloca por First, Best ou Worst Fit sem duplicar a transição de blocos."""
+        """Aloca por First, Best, Worst ou Next Fit com a mesma transição."""
 
         state = self._state
         if state is None:
             return OperationResult(False, "Erro: inicialize a memória com init antes de alocar")
         if type(size) is not int or size <= 0:
             return OperationResult(False, "Erro: o tamanho da alocação deve ser um inteiro positivo")
-        if algorithm not in (FitAlg.FIRST, FitAlg.BEST, FitAlg.WORST):
-            return OperationResult(False, "Erro: algoritmo ainda não implementado ou inválido")
+        if not isinstance(algorithm, FitAlg):
+            return OperationResult(False, "Erro: algoritmo de alocação inválido")
 
-        chosen, examined = select_hole(state.blocks, size, algorithm)
+        chosen, examined = select_hole(state.blocks, size, algorithm, state.next_fit_cursor)
         if chosen is None:
             holes = tuple(block for block in state.blocks if block.id is None)
             free_total = sum(block.size for block in holes)

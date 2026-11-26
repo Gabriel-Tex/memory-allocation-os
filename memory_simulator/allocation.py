@@ -12,17 +12,30 @@ def select_first_fit(blocks: Tuple[Block, ...], size: int) -> Tuple[Optional[Blo
 
 
 def select_hole(
-    blocks: Tuple[Block, ...], size: int, algorithm: FitAlg
+    blocks: Tuple[Block, ...], size: int, algorithm: FitAlg, cursor: int = 0
 ) -> Tuple[Optional[Block], Tuple[Block, ...]]:
-    """Seleciona por First, Best ou Worst Fit e informa os buracos examinados."""
+    """Seleciona o buraco conforme a estratégia e informa a ordem de exame."""
 
-    if algorithm not in (FitAlg.FIRST, FitAlg.BEST, FitAlg.WORST):
-        raise ValueError("algoritmo de escolha ainda não implementado")
+    if not isinstance(algorithm, FitAlg):
+        raise ValueError("algoritmo de escolha inválido")
 
     holes = tuple(block for block in blocks if block.id is None)
     if algorithm is FitAlg.FIRST:
         examined = []
         for hole in holes:
+            examined.append(hole)
+            if hole.size >= size:
+                return hole, tuple(examined)
+        return None, tuple(examined)
+
+    if algorithm is FitAlg.NEXT:
+        # O ponteiro escolhe o primeiro buraco cujo fim o ultrapassa. Mesmo que
+        # esteja dentro dele, o buraco inteiro será considerado e a alocação
+        # começará no início. A rotação visita cada buraco uma única vez.
+        start_index = next((i for i, hole in enumerate(holes) if hole.end > cursor), 0)
+        ordered = holes[start_index:] + holes[:start_index]
+        examined = []
+        for hole in ordered:
             examined.append(hole)
             if hole.size >= size:
                 return hole, tuple(examined)

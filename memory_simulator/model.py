@@ -6,7 +6,7 @@ from typing import Optional, Tuple
 
 
 class FitAlg(Enum):
-    """Estratégias previstas no enunciado; NEXT será implementada em US-06."""
+    """Estratégias de escolha de buraco previstas no enunciado."""
 
     FIRST = "first"
     BEST = "best"
