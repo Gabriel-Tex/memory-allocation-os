@@ -4,7 +4,7 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-US-01 a US-18 entregam o núcleo, a CLI e um `Player` que avança, volta, reinicia e troca roteiros sem depender de Tkinter. A janela visual ainda está planejada. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+US-01 a US-19 entregam o núcleo, a CLI, o `Player` reversível e a primeira janela visual para inspecionar o mapa e as estatísticas. Destaques de alterações e reprodução automática seguem as próximas histórias. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 Da raiz do repositório, sem instalação:
 
@@ -18,9 +18,17 @@ Para executar um roteiro de texto com um comando por linha:
 python -m memory_simulator run examples/primeiro-exemplo.cmd
 ```
 
+Para abrir a janela visual com um roteiro inicial:
+
+```sh
+python -m memory_simulator visual examples/primeiro-exemplo.cmd
+```
+
+`python -m memory_simulator visual` abre o seletor de arquivo. Na janela, `Avançar`, `Voltar` e `Reiniciar` navegam pelos snapshots; `show` e `stats` do arquivo não contam como passos. O mapa mostra todos os endereços proporcionalmente, e a lista lateral mantém ID, início e tamanho legíveis mesmo para blocos estreitos. A janela exige um Python com Tkinter e uma sessão gráfica. Verifique o módulo com `python -c "import tkinter"`; em sistemas Debian/Ubuntu, ele costuma vir no pacote `python3-tk` correspondente ao Python usado. A CLI continua funcionando sem Tkinter.
+
 Linhas vazias e comentários iniciados por `#` são ignorados. `show` e `stats` são executados no roteiro como na sessão interativa. O arquivo inteiro é validado antes da execução; erros de sintaxe mostram a linha e cancelam o roteiro. Erros de execução mostram a linha e permitem continuar. O arquivo deve estar em UTF-8.
 
-Digite `init 64`, `alloc 10 first`, `alloc 8 first`, `freeid 2`, `alloc 6 best`, `show` e `stats` para reproduzir o primeiro exemplo do enunciado. Também estão disponíveis `freeaddr ENDERECO` e `defrag init|end|opt`. Cada `alloc` recebe um dos algoritmos `first`, `best`, `worst` ou `next`. `Ctrl+D` ou `Ctrl+C` encerra a sessão; `python -m memory_simulator --help` mostra `cli` e `run`. O modo textual não exige Tkinter.
+Digite `init 64`, `alloc 10 first`, `alloc 8 first`, `freeid 2`, `alloc 6 best`, `show` e `stats` para reproduzir o primeiro exemplo do enunciado. Também estão disponíveis `freeaddr ENDERECO` e `defrag init|end|opt`. Cada `alloc` recebe um dos algoritmos `first`, `best`, `worst` ou `next`. `Ctrl+D` ou `Ctrl+C` encerra a sessão; `python -m memory_simulator --help` mostra `cli`, `run` e `visual`.
 
 Exemplo da API disponível nesta etapa, executado na raiz do repositório:
 

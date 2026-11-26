@@ -1,6 +1,6 @@
 # Instruções para desenvolvimento neste repositório
 
-Estado atual: US-01 a US-18 implementadas: núcleo, parser, `Session`, CLI e `Player` com avanço, volta, reinício e troca segura de roteiro. A janela visual e seus controles seguem `docs/user-stories.md`. Execute `python -m unittest discover -s tests -v` para verificar a etapa.
+Estado atual: US-01 a US-19 implementadas: núcleo, CLI, `Player` reversível e janela Tkinter com seleção de roteiro, mapa proporcional, régua, lista de blocos, comando, passo e estatísticas. Destaques de mudanças e reprodução automática seguem `docs/user-stories.md`. Execute `python -m unittest discover -s tests -v` para verificar a etapa. O modo visual requer Tkinter no Python usado.
 
 ## Contexto e ordem das fontes
 

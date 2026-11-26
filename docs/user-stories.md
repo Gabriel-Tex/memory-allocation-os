@@ -370,6 +370,8 @@ Objetivo: apresentar memória e alterações com todos os controles exigidos. Ar
 
 ### US-19 — Abrir roteiro e inspecionar o mapa completo
 
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` verifica escala até o limite da memória, proporção, cores estáveis, mapa vazio, blocos estreitos, atualização de lista/comando/estatísticas, redimensionamento e erro de arquivo sem perda do roteiro em `tests/test_visual.py`. A janela Tkinter real foi aberta em display virtual temporário: `visual` mostrou o seletor; com o exemplo de 64 bytes, o passo 5 mostrou ID 1 `@0 +10B`, ID 3 `@10 +6B`, buraco `@16 +48B`, uso `25.00%` e régua `0–64`. Uma segunda inspeção em `720×520`, com 10.000 bytes e 80 blocos, manteve lista rolável e estatísticas visíveis. O Python padrão deste ambiente não inclui Tkinter; a inspeção usou cópias temporárias das bibliotecas em `/tmp`, sem mudar o projeto.
+
 **História e descrição:** como estudante, quero escolher um roteiro e ver toda a memória com endereços e blocos identificados para acompanhar a simulação.
 
 **Dependências:** US-07, US-16 e US-18.

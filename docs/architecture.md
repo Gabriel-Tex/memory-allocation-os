@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: US-01 a US-18 implementam núcleo, CLI e navegação reversível do `Player`, incluindo reinício e troca segura de roteiro. A janela visual continua planejada.
+Estado: US-01 a US-19 implementam núcleo, CLI, `Player` reversível e janela visual com mapa completo, régua, lista e métricas. Destaques de alterações e reprodução automática continuam planejados.
 
 ## 1. Objetivo e limites
 
@@ -88,15 +88,15 @@ Ao carregar um roteiro visual, o parser verifica **todas as linhas** antes de in
 
 `Player` filtra `show`/`stats`, mantém a lista de comandos executáveis, o índice do passo atual e registros `StepRecord` com resultado e snapshots imutáveis de antes/depois. `advance()` executa exatamente um comando por meio de `Session`, inclusive quando ele falha; no fim devolve `None`. `back()` restaura o snapshot anterior inteiro via `MemorySimulator.restore()`, recuperando blocos, total, próximo ID e ponteiro. Ao avançar de novo, o `Player` reutiliza resultado e snapshot registrados, sem recalcular o comando. `restart()` restaura o estado sem memória, zera índice e descarta resultados; `load_script()` e `load_file()` só substituem os comandos após leitura e validação completas. Seleção cancelada (`None`) e erros preservam o roteiro atual. A reprodução automática será controlada pela janela com `Tk.after`, sem threads: converterá o texto com `float(texto.replace(',', '.'))`, rejeitará valores não finitos ou menores/iguais a zero e usará no mínimo 1 ms. Pausará no fim e antes de avanço/volta manuais.
 
-## 5. Interface visual planejada
+## 5. Interface visual
 
-A janela Tkinter terá seletor de arquivo, comando e contador `passo/total`, controles `Avançar`, `Voltar`, `Reproduzir`, `Pausar` e `Reiniciar`, campo do intervalo e painel de estatísticas. O desenho inicial será um mapa proporcional de toda a memória, com régua de endereços, preenchimento distinto para livre/ocupado e cor estável por ID. Cada bloco ocupado aparecerá com ID, endereço e tamanho; uma lista lateral mantém esses dados legíveis quando um bloco for estreito. Zoom e rolagem ficam fora do MVP e só serão considerados se os testes da interface mostrarem necessidade.
+`visual.py` abre uma janela Tkinter por `python -m memory_simulator visual [arquivo]`; sem caminho, abre o seletor. O `Player` preserva o roteiro anterior em falha de leitura ou sintaxe, que a janela mostra em diálogo. A janela já exibe comando, contador `passo/total`, botões `Avançar`, `Voltar` e `Reiniciar`, e estatísticas. `memory_canvas.py` desenha o mapa proporcional de toda a memória com régua de endereços, preenchimento distinto para livre/ocupado e cor estável por ID. Rótulos cabem nos blocos largos; a lista lateral com rolagem mantém todos os IDs, endereços e tamanhos legíveis para blocos estreitos. Redimensionar redesenha o mapa sem alterar o estado. Zoom continua fora do MVP. Os controles de reprodução automática e intervalo ainda serão acrescentados.
 
 O resultado da operação destacará o bloco alocado/liberado, buraco escolhido e examinados, fusões de buracos e deslocamentos do defrag, conforme o caso. A posição do ponteiro Next Fit será marcada na régua e exibida numericamente. A mensagem de falha de `alloc` ficará visível no passo correspondente. Mudanças serão identificadas também por texto ou contorno, para não depender apenas de cor. A UI redesenha a partir do estado e do resultado do passo; ela não implementa regras de alocação.
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização completa. Os arquivos textuais estão implementados até US-15; `player.py` e `tests/test_player.py` cobrem avanço, volta, reinício e troca de roteiro até US-18. Os módulos gráficos seguem pendentes.
+Os caminhos abaixo descrevem a organização completa. Os arquivos textuais estão implementados até US-15; `player.py` cobre US-16 a US-18; `memory_canvas.py`, `visual.py` e `tests/test_visual.py` existem para US-19. Destaques e reprodução automática seguem pendentes.
 
 | Arquivo | Função |
 | --- | --- |
@@ -129,6 +129,7 @@ Os caminhos abaixo descrevem a organização completa. Os arquivos textuais est�
 | `tests/test_commands_session.py` | Parser, execução do mesmo roteiro pela CLI e pelo despacho compartilhado, validação de linhas e ausência de histórico na `Session`. |
 | `tests/test_player.py` | Ignorar `show`/`stats` no visual, avanço, volta, reinício e restauração exata de IDs e ponteiro. |
 | `tests/test_presentations.py` | Texto das duas linhas, quebra em 64 colunas, IDs com vários dígitos, estatísticas e conteúdo dos resultados usados pelo desenho visual. |
+| `tests/test_visual.py` | Desenho proporcional, régua e cores sem display; atualização dos painéis, seleção de arquivo e erros com widgets simulados. |
 
 As pastas `context/description/` e `context/slides/` permanecem como material de referência; não participam da execução.
 

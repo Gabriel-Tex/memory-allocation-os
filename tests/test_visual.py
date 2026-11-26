@@ -1,0 +1,224 @@
+"""Verificações sem display do desenho e da ligação da janela ao Player."""
+
+import importlib
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from memory_simulator import Block, MemoryState, Player
+from memory_simulator.memory_canvas import color_for_id, draw_memory
+
+
+class RecordingCanvas:
+    """Registra os comandos de desenho sem depender de Tk ou servidor gráfico."""
+
+    def __init__(self, width=1000, height=280):
+        self.width = width
+        self.height = height
+        self.rectangles = []
+        self.texts = []
+        self.lines = []
+        self.cleared = False
+
+    def winfo_width(self):
+        return self.width
+
+    def winfo_height(self):
+        return self.height
+
+    def delete(self, _tag):
+        self.cleared = True
+        self.rectangles.clear()
+        self.texts.clear()
+        self.lines.clear()
+
+    def create_rectangle(self, x0, y0, x1, y1, **options):
+        self.rectangles.append((x0, y0, x1, y1, options))
+
+    def create_text(self, x, y, **options):
+        self.texts.append((x, y, options))
+
+    def create_line(self, *coordinates, **options):
+        self.lines.append((coordinates, options))
+
+
+class CanvasTests(unittest.TestCase):
+    def test_full_proportional_map_ruler_colors_and_placeholder(self):
+        canvas = RecordingCanvas()
+        draw_memory(canvas, None)
+        self.assertTrue(canvas.cleared)
+        self.assertIn("Memória não inicializada", [item[2]["text"] for item in canvas.texts])
+
+        state = MemoryState(128, (Block(0, 32, 1), Block(32, 32), Block(64, 64, 2)), 3, 0)
+        draw_memory(canvas, state)
+        self.assertEqual(len(canvas.rectangles), 3)
+        self.assertEqual(canvas.rectangles[0][0], 38)
+        self.assertEqual(canvas.rectangles[0][2], canvas.rectangles[1][0])
+        self.assertEqual(canvas.rectangles[1][2], canvas.rectangles[2][0])
+        self.assertEqual(canvas.rectangles[-1][2], 976)
+        self.assertEqual(canvas.rectangles[0][2] - canvas.rectangles[0][0],
+                         canvas.rectangles[1][2] - canvas.rectangles[1][0])
+        self.assertEqual(canvas.rectangles[2][2] - canvas.rectangles[2][0],
+                         2 * (canvas.rectangles[0][2] - canvas.rectangles[0][0]))
+        labels = [item[2]["text"] for item in canvas.texts]
+        self.assertIn("0", labels)
+        self.assertIn("128", labels)
+        self.assertTrue(any("ID 1" in label for label in labels))
+        self.assertTrue(any("ID 2" in label for label in labels))
+        self.assertTrue(any("Livre" in label for label in labels))
+        self.assertEqual(canvas.rectangles[0][4]["fill"], color_for_id(1))
+        self.assertEqual(canvas.rectangles[2][4]["fill"], color_for_id(2))
+        self.assertNotEqual(color_for_id(1), color_for_id(2))
+        self.assertEqual(color_for_id(1), color_for_id(1))
+
+    def test_narrow_blocks_do_not_expand_beyond_canvas(self):
+        canvas = RecordingCanvas(width=360)
+        blocks = tuple(Block(index * 10, 10, index + 1) for index in range(100))
+        state = MemoryState(1000, blocks, 101, 0)
+        draw_memory(canvas, state)
+        self.assertEqual(len(canvas.rectangles), 100)
+        self.assertEqual(canvas.rectangles[-1][2], 336)
+        self.assertIn("1000", [item[2]["text"] for item in canvas.texts])
+
+
+class FakeVariable:
+    def __init__(self):
+        self.value = None
+
+    def set(self, value):
+        self.value = value
+
+
+class FakeButton:
+    def __init__(self):
+        self.state = None
+
+    def configure(self, **options):
+        self.state = options["state"]
+
+
+class FakeTree:
+    def __init__(self):
+        self.rows = []
+
+    def get_children(self):
+        return tuple(range(len(self.rows)))
+
+    def delete(self, *children):
+        self.rows.clear()
+
+    def insert(self, _parent, _index, values):
+        self.rows.append(values)
+
+
+class WindowLogicTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # A máquina de testes não tem Tkinter; a lógica da janela usa apenas
+        # atributos de widgets substituídos por objetos que registram valores.
+        fake_tk = types.ModuleType("tkinter")
+        fake_tk.Tk = object
+        fake_tk.filedialog = types.SimpleNamespace(askopenfilename=lambda **_options: "")
+        cls.errors = []
+        fake_tk.messagebox = types.SimpleNamespace(
+            showerror=lambda *args, **_options: cls.errors.append(args)
+        )
+        fake_tk.ttk = types.SimpleNamespace()
+        cls.module_patch = patch.dict(sys.modules, {"tkinter": fake_tk})
+        cls.module_patch.start()
+        cls.visual = importlib.import_module("memory_simulator.visual")
+
+    @classmethod
+    def tearDownClass(cls):
+        sys.modules.pop("memory_simulator.visual", None)
+        cls.module_patch.stop()
+
+    def make_window(self):
+        window = self.visual.VisualWindow.__new__(self.visual.VisualWindow)
+        window.root = object()
+        window.player = Player()
+        window.path_text = FakeVariable()
+        window.step_text = FakeVariable()
+        window.command_text = FakeVariable()
+        window.message_text = FakeVariable()
+        window.stats_text = FakeVariable()
+        window.canvas = RecordingCanvas()
+        window.blocks = FakeTree()
+        window.back_button = FakeButton()
+        window.advance_button = FakeButton()
+        window.restart_button = FakeButton()
+        return window
+
+    def test_load_advance_and_resize_update_all_panels(self):
+        window = self.make_window()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sample.cmd"
+            path.write_text("init 16\nalloc 4 first\nshow\n", encoding="utf-8")
+            self.assertTrue(window.load_path(path))
+        self.assertEqual(window.step_text.value, "Passo 0 de 2")
+        self.assertEqual(window.stats_text.value, "Memória não inicializada")
+        self.assertEqual(window.advance_button.state, "normal")
+        window.advance()
+        window.advance()
+        self.assertEqual(window.step_text.value, "Passo 2 de 2")
+        self.assertEqual(window.command_text.value, "Comando: alloc 4 first")
+        self.assertIn("Ocupado: 4 bytes", window.stats_text.value)
+        self.assertEqual(window.blocks.rows, [("ID 1", "@0", "4 B"), ("Livre", "@4", "12 B")])
+        self.assertEqual(window.advance_button.state, "disabled")
+        window.canvas.width = 500
+        window.redraw_map()
+        self.assertEqual(window.canvas.rectangles[-1][2], 476)
+
+    def test_bad_file_preserves_current_player_and_reports_error(self):
+        window = self.make_window()
+        with tempfile.TemporaryDirectory() as directory:
+            valid = Path(directory) / "valid.cmd"
+            valid.write_text("init 8\n", encoding="utf-8")
+            self.assertTrue(window.load_path(valid))
+            window.advance()
+            state = window.player.state
+            invalid = Path(directory) / "invalid.cmd"
+            invalid.write_text("init 8\nalloc 1 bogus\n", encoding="utf-8")
+            self.assertFalse(window.load_path(invalid))
+        self.assertIs(window.player.state, state)
+        self.assertEqual(window.step_text.value, "Passo 1 de 1")
+        self.assertIn("Linha 2", window.message_text.value)
+        self.assertTrue(self.errors)
+
+    def test_entry_selects_file_or_loads_explicit_path(self):
+        events = []
+
+        class Root:
+            def after_idle(self, callback):
+                events.append("selector scheduled")
+                callback()
+
+            def mainloop(self):
+                events.append("mainloop")
+
+        class Window:
+            def __init__(self, _root):
+                events.append("window")
+
+            def choose_file(self):
+                events.append("selector")
+
+            def load_path(self, path):
+                events.append(path)
+
+        with patch.object(self.visual.tk, "Tk", Root), patch.object(
+            self.visual, "VisualWindow", Window
+        ):
+            self.assertEqual(self.visual.run_visual(), 0)
+            self.assertEqual(events, ["window", "selector scheduled", "selector", "mainloop"])
+            events.clear()
+            path = Path("examples/primeiro-exemplo.cmd")
+            self.assertEqual(self.visual.run_visual(path), 0)
+            self.assertEqual(events, ["window", path, "mainloop"])
+
+
+if __name__ == "__main__":
+    unittest.main()
