@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: o modelo, a inicialização e First Fit de US-01/US-02 estão implementados. Os demais componentes descritos aqui continuam planejados.
+Estado: o modelo, a inicialização, First Fit e liberação por ID de US-01 a US-03 estão implementados. Os demais componentes descritos aqui continuam planejados.
 
 ## 1. Objetivo e limites
 
@@ -44,7 +44,7 @@ Planeja-se Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para esta
 - Em todo estado válido: tamanhos são positivos; blocos não se sobrepõem nem deixam lacunas fora dos blocos livres; dois blocos livres nunca são adjacentes; IDs ativos são únicos; `next_id` é maior que qualquer ID ativo; `0 <= next_fit_cursor <= total_size`. O valor `total_size` é possível quando a última alocação termina no fim da memória: a próxima busca dá a volta para zero.
 - Uma operação bem-sucedida constrói um novo `MemoryState`. Falhas retornam um erro estruturado e preservam exatamente o estado anterior. As telas recebem estados somente para leitura.
 
-`OperationResult` já carrega, para First Fit, sucesso, mensagem, bloco afetado, buraco escolhido e buracos examinados. As etapas seguintes acrescentarão dados de liberação, buracos unidos, movimentos do defrag e métricas de bytes/blocos movidos. Esses dados permitem destacar o passo atual sem tentar reconstruir a operação comparando desenhos.
+`OperationResult` já carrega sucesso, mensagem, bloco afetado, buraco escolhido, buracos examinados, vizinhos livres absorvidos na liberação e buraco final. As etapas seguintes acrescentarão movimentos do defrag e métricas de bytes/blocos movidos. Esses dados permitem destacar o passo atual sem tentar reconstruir a operação comparando desenhos.
 
 ## 3. Contratos do simulador
 
@@ -94,9 +94,9 @@ A janela Tkinter terá seletor de arquivo, comando e contador `passo/total`, con
 
 O resultado da operação destacará o bloco alocado/liberado, buraco escolhido e examinados, fusões de buracos e deslocamentos do defrag, conforme o caso. A posição do ponteiro Next Fit será marcada na régua e exibida numericamente. A mensagem de falha de `alloc` ficará visível no passo correspondente. Mudanças serão identificadas também por texto ou contorno, para não depender apenas de cor. A UI redesenha a partir do estado e do resultado do passo; ela não implementa regras de alocação.
 
-## 6. Arquivos planejados
+## 6. Arquivos implementados e planejados
 
-Os caminhos de código e testes abaixo descrevem o projeto **a implementar depois**. O pacote na raiz dispensa instalação para a execução básica; os documentos de planejamento e o `.gitignore` já existem.
+Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `simulator.py`, `__init__.py`, `tests/test_simulator.py` e `tests/test_allocation.py` já existem para US-01 a US-03; os outros módulos de código permanecem planejados.
 
 | Arquivo | Função |
 | --- | --- |

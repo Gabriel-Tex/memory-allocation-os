@@ -35,7 +35,7 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 
 ### US-01 — Inicializar e reinicializar a memória
 
-**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` verifica estado inicial, reinicialização, argumentos inválidos, imutabilidade e invariantes em `tests/test_simulator.py`. A guarda de `alloc` antes de `init` é coberta em `tests/test_allocation.py`; a de `free_id` será coberta com US-03.
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` verifica estado inicial, reinicialização, argumentos inválidos, imutabilidade e invariantes em `tests/test_simulator.py`. A guarda de `alloc` antes de `init` é coberta em `tests/test_allocation.py`; a de `free_id` é coberta em `tests/test_simulator.py`.
 
 **História e descrição:** como estudante, quero criar uma memória de tamanho escolhido e poder reiniciá-la para começar experimentos com condições conhecidas.
 
@@ -71,6 +71,8 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 - O resultado registra o buraco escolhido e a ordem dos buracos examinados, sem depender de impressão ou GUI.
 
 ### US-03 — Liberar por ID e unir buracos
+
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` verifica o cenário de 24 bytes do enunciado, fusão à esquerda, à direita e dos dois lados, IDs não reutilizados, ponteiro estável, erro sem mutação e falha de alocação com livre total suficiente em `tests/test_simulator.py`.
 
 **História e descrição:** como estudante, quero liberar uma alocação pelo seu ID para reutilizar a memória e observar a coalescência.
 

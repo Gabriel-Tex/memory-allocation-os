@@ -35,5 +35,69 @@ class InitializationTests(unittest.TestCase):
             MemoryState(8, (Block(0, 4), Block(4, 4)), 1, 0)
 
 
+class ReleaseTests(unittest.TestCase):
+    def test_official_three_blocks_return_to_one_hole(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(24)
+        for _ in range(3):
+            self.assertTrue(simulator.alloc(8, FitAlg.FIRST).success)
+        self.assertEqual(simulator.state.next_id, 4)
+        self.assertEqual(simulator.state.next_fit_cursor, 24)
+        self.assertTrue(simulator.free_id(1).success)
+        self.assertTrue(simulator.free_id(3).success)
+        result = simulator.free_id(2)
+        self.assertTrue(result.success)
+        self.assertEqual(result.affected_block, Block(8, 8, 2))
+        self.assertEqual(result.merged_holes, (Block(0, 8), Block(16, 8)))
+        self.assertEqual(result.final_hole, Block(0, 24))
+        self.assertEqual(simulator.state, MemoryState(24, (Block(0, 24),), 4, 24))
+
+    def test_merge_right_then_left_and_preserve_ids(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(32)
+        for _ in range(3):
+            simulator.alloc(8, FitAlg.FIRST)
+        right = simulator.free_id(3)
+        self.assertEqual(right.merged_holes, (Block(24, 8),))
+        self.assertEqual(right.final_hole, Block(16, 16))
+        left = simulator.free_id(2)
+        self.assertEqual(left.merged_holes, (Block(16, 16),))
+        self.assertEqual(left.final_hole, Block(8, 24))
+        self.assertEqual(simulator.state.next_id, 4)
+        self.assertEqual(simulator.state.next_fit_cursor, 24)
+        allocated = simulator.alloc(4, FitAlg.FIRST)
+        self.assertEqual(allocated.affected_block, Block(8, 4, 4))
+        self.assertEqual(simulator.state.next_id, 5)
+
+    def test_invalid_or_repeated_id_preserves_snapshot(self) -> None:
+        simulator = MemorySimulator()
+        self.assertFalse(simulator.free_id(1).success)
+        self.assertIsNone(simulator.state)
+        simulator.init(16)
+        simulator.alloc(8, FitAlg.FIRST)
+        before = simulator.state
+        for block_id in (0, -1, "1", 1.0, True, None, 2):
+            self.assertFalse(simulator.free_id(block_id).success)
+            self.assertIs(simulator.state, before)
+        self.assertTrue(simulator.free_id(1).success)
+        before = simulator.state
+        self.assertFalse(simulator.free_id(1).success)
+        self.assertIs(simulator.state, before)
+
+    def test_fragmented_free_total_does_not_satisfy_large_request(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(24)
+        for _ in range(3):
+            simulator.alloc(8, FitAlg.FIRST)
+        simulator.free_id(1)
+        simulator.free_id(3)
+        before = simulator.state
+        failure = simulator.alloc(12, FitAlg.FIRST)
+        self.assertFalse(failure.success)
+        self.assertEqual(failure.message, "Erro: sem espaço contíguo para 12 bytes (livre total: 16, maior buraco: 8)")
+        self.assertEqual(failure.examined_holes, (Block(0, 8), Block(16, 8)))
+        self.assertIs(simulator.state, before)
+
+
 if __name__ == "__main__":
     unittest.main()

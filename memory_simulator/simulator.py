@@ -65,3 +65,38 @@ class MemorySimulator:
             chosen_hole=chosen,
             examined_holes=examined,
         )
+
+    def free_id(self, block_id: int) -> OperationResult:
+        """Libera um ID ativo e une o espaço livre contíguo dos dois lados."""
+
+        state = self._state
+        if state is None:
+            return OperationResult(False, "Erro: inicialize a memória com init antes de liberar")
+        if type(block_id) is not int or block_id <= 0:
+            return OperationResult(False, "Erro: o ID deve ser um inteiro positivo")
+
+        index = next((i for i, block in enumerate(state.blocks) if block.id == block_id), None)
+        if index is None:
+            return OperationResult(False, "Erro: ID {} não está alocado".format(block_id))
+
+        released = state.blocks[index]
+        first = index
+        last = index
+        # A invariante proíbe buracos adjacentes; cada lado contribui com no máximo
+        # um buraco anterior. Registramos esses intervalos antes de substituí-los.
+        if first > 0 and state.blocks[first - 1].id is None:
+            first -= 1
+        if last + 1 < len(state.blocks) and state.blocks[last + 1].id is None:
+            last += 1
+        neighbors = tuple(block for block in state.blocks[first:last + 1] if block.id is None)
+        merged = Block(state.blocks[first].start, state.blocks[last].end - state.blocks[first].start)
+        blocks = state.blocks[:first] + (merged,) + state.blocks[last + 1:]
+        new_state = MemoryState(state.total_size, blocks, state.next_id, state.next_fit_cursor)
+        self._state = new_state
+        return OperationResult(
+            True,
+            "Bloco id={} liberado em @{} +{}B".format(released.id, released.start, released.size),
+            affected_block=released,
+            merged_holes=neighbors,
+            final_hole=merged,
+        )
