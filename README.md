@@ -4,7 +4,7 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-US-01 a US-15 entregam o núcleo e a CLI interativa e por roteiro. A simulação visual ainda está planejada. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+US-01 a US-16 entregam o núcleo, a CLI e o primeiro estágio do reprodutor visual sem janela: `Player.from_script()` filtra comandos não executáveis e avança um passo por chamada. Voltar, reiniciar e a interface gráfica ainda estão planejados. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 Da raiz do repositório, sem instalação:
 
@@ -63,5 +63,15 @@ show(session)
 ```
 
 Verificação: `python -m unittest discover -s tests -v`.
+
+Avanço do roteiro pela API:
+
+```python
+from memory_simulator import Player
+
+player = Player.from_script("init 16\nalloc 4 first\nshow\n")
+while player.advance() is not None:
+    print(player.status_text, player.current_result.message)
+```
 
 O desenvolvimento está organizado em [24 histórias de usuário e sete épicos](docs/user-stories.md), com ordem de implementação, dependências e critérios de aceite. O backlog registra o progresso e as evidências.

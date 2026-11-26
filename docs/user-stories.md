@@ -315,6 +315,8 @@ Objetivo: fornecer navegação reversível sem acoplar o histórico a Tkinter ou
 
 ### US-16 — Preparar roteiro e avançar um comando
 
+**Estado:** concluída na API do reprodutor. **Evidência:** `python -m unittest discover -s tests -v` verifica sete passos do roteiro oficial Next Fit com comentários, brancos, `show` e `stats` filtrados; passo zero sem memória, avanço único, estatísticas e rastreio, falha que conta como passo e avanço inerte no fim/roteiro vazio em `tests/test_player.py`.
+
 **História e descrição:** como estudante, quero percorrer um roteiro um comando por vez para observar cada transição isoladamente.
 
 **Dependências:** US-11 e US-12.

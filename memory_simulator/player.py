@@ -1,0 +1,85 @@
+"""Execução passo a passo de roteiros sem dependência da interface gráfica."""
+
+from dataclasses import dataclass
+from typing import Optional, Sequence, Tuple
+
+from .commands import Command, CommandKind, parse_script
+from .model import MemoryState, Statistics
+from .session import Session, SessionResult
+
+
+@dataclass(frozen=True)
+class StepRecord:
+    """Resultado de um passo e snapshots completos antes e depois dele."""
+
+    before: Optional[MemoryState]
+    after: Optional[MemoryState]
+    result: SessionResult
+
+
+class Player:
+    """Executa apenas comandos visuais e conserva seu histórico de passos."""
+
+    def __init__(self, commands: Sequence[Command] = ()) -> None:
+        self.commands: Tuple[Command, ...] = tuple(
+            command for command in commands
+            if command.kind not in (CommandKind.SHOW, CommandKind.STATS)
+        )
+        self._session = Session()
+        self._records = []
+        self.step_index = 0
+
+    @classmethod
+    def from_script(cls, text: str) -> "Player":
+        """Valida o roteiro inteiro e prepara o passo zero sem executar ``init``."""
+
+        return cls(parse_script(text))
+
+    @property
+    def total_steps(self) -> int:
+        """Quantidade de comandos que contam como passos visuais."""
+
+        return len(self.commands)
+
+    @property
+    def state(self) -> Optional[MemoryState]:
+        """Snapshot do passo atual; ``None`` antes do primeiro ``init``."""
+
+        return self._session.simulator.state
+
+    @property
+    def statistics(self) -> Optional[Statistics]:
+        """Métricas do passo atual, quando há memória inicializada."""
+
+        return self._session.simulator.stats() if self.state is not None else None
+
+    @property
+    def current_result(self) -> Optional[SessionResult]:
+        """Anotação do último passo concluído, ou ``None`` no passo zero."""
+
+        return self._records[self.step_index - 1].result if self.step_index else None
+
+    @property
+    def current_command(self) -> Optional[Command]:
+        """Comando do último passo concluído, ou ``None`` no passo zero."""
+
+        return self.current_result.command if self.current_result is not None else None
+
+    @property
+    def status_text(self) -> str:
+        """Texto breve para o contador da futura interface visual."""
+
+        if not self.commands:
+            return "Nenhum passo no roteiro"
+        return "Passo {} de {}".format(self.step_index, self.total_steps)
+
+    def advance(self) -> Optional[SessionResult]:
+        """Executa exatamente o próximo comando, inclusive se ele falhar."""
+
+        if self.step_index >= self.total_steps:
+            return None
+        before = self.state
+        result = self._session.execute(self.commands[self.step_index])
+        self._records.append(StepRecord(before, self.state, result))
+        self.step_index += 1
+        return result

@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: US-01 a US-15 implementam o núcleo e a CLI interativa e por roteiro. `Player` e interface visual continuam planejados.
+Estado: US-01 a US-16 implementam núcleo, CLI e avanço passo a passo do `Player`. Volta, reinício e interface visual continuam planejados.
 
 ## 1. Objetivo e limites
 
@@ -86,7 +86,7 @@ Se nenhum buraco comportar o pedido, o resultado deve permitir à CLI exibir exa
 
 Ao carregar um roteiro visual, o parser verifica **todas as linhas** antes de iniciar a reprodução e informa linha e motivo de erro sintático. Erros de execução, como falta de espaço ou ID inexistente, são resultados do respectivo passo: aparecem na tela, deixam o estado intacto e podem ser desfeitos. Um roteiro válido começa com `init` antes de operações de memória, podendo conter outro `init` para reiniciar a simulação.
 
-`Player` mantém a lista de comandos executáveis, o índice do passo atual, os resultados e os `MemoryState` imutáveis de antes/depois de cada passo. `Avançar` executa exatamente um comando por meio de `Session`; `Voltar` restaura o estado anterior, inclusive contador de IDs e ponteiro; `Reiniciar` volta ao estado sem memória anterior ao primeiro comando. Se o usuário voltar e avançar de novo, `Player` usa o resultado já registrado até aquele ponto, garantindo o mesmo estado e a mesma anotação visual. A reprodução automática é controlada pela janela com `Tk.after`, sem threads: converte o texto com `float(texto.replace(',', '.'))`, rejeita valores não finitos ou menores/iguais a zero e converte segundos para milissegundos, usando no mínimo 1 ms. Pausa no fim e antes de avanço/volta manuais.
+`Player` já filtra `show`/`stats`, mantém a lista de comandos executáveis, o índice do passo atual e registros `StepRecord` com resultado e snapshots imutáveis de antes/depois. `advance()` executa exatamente um comando por meio de `Session`, inclusive quando ele falha; no fim devolve `None`. A volta e o reinício serão integrados em US-17/US-18. Depois, a reprodução automática será controlada pela janela com `Tk.after`, sem threads: converterá o texto com `float(texto.replace(',', '.'))`, rejeitará valores não finitos ou menores/iguais a zero e usará no mínimo 1 ms. Pausará no fim e antes de avanço/volta manuais.
 
 ## 5. Interface visual planejada
 
@@ -96,7 +96,7 @@ O resultado da operação destacará o bloco alocado/liberado, buraco escolhido 
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização completa. Os arquivos textuais `__main__.py`, `cli.py`, `text_view.py`, `tests/test_cli.py` e `tests/test_presentations.py` estão implementados até US-15. Os módulos visuais seguem pendentes.
+Os caminhos abaixo descrevem a organização completa. Os arquivos textuais estão implementados até US-15; `player.py` e `tests/test_player.py` existem para o avanço da US-16. Volta, reinício e módulos gráficos seguem pendentes.
 
 | Arquivo | Função |
 | --- | --- |
