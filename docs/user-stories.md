@@ -293,6 +293,8 @@ Objetivo: entregar um modo de uso completo no terminal, sem instalação obrigat
 
 ### US-15 — Executar arquivo de roteiro pela CLI
 
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` executa `python -m memory_simulator run <arquivo>` com o exemplo oficial de Next Fit e consultas `show`/`stats`; verifica arquivo ausente, UTF-8 inválido, erro sintático antes de qualquer mutação, erros de execução com número de linha e continuidade, e igualdade de snapshots/IDs/ponteiro entre `run_script()` e `run_interactive()` em `tests/test_cli.py`. `examples/primeiro-exemplo.cmd` reproduz a sessão de 64 bytes documentada no README.
+
 **História e descrição:** como estudante, quero executar um roteiro no terminal para reproduzir experimentos e comparar a execução textual com a visual.
 
 **Dependências:** US-11, US-12 e US-14.

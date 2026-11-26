@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: US-01 a US-14 implementam o núcleo, parser, despacho, formatação textual e CLI interativa. Execução de arquivo, `Player` e interface visual continuam planejados.
+Estado: US-01 a US-15 implementam o núcleo e a CLI interativa e por roteiro. `Player` e interface visual continuam planejados.
 
 ## 1. Objetivo e limites
 
@@ -82,7 +82,7 @@ Se nenhum buraco comportar o pedido, o resultado deve permitir à CLI exibir exa
 
 ## 4. Comandos, roteiro e histórico
 
-`commands.py` reconhece `init`, `alloc`, `freeid`, `freeaddr`, `show`, `stats` e `defrag`, valida quantidade e tipo de argumentos e preserva a linha original e seu número. `parse_script()` devolve a tupla apenas depois de validar todas as linhas; não executa comandos nem impõe regras de estado. `Session.execute()` despacha os comandos ao mesmo `MemorySimulator`, devolvendo `SessionResult` com mensagem, resultado da operação, snapshot e, nas consultas, estatísticas. Erros de execução não interrompem a sessão. O roteiro usa uma linha por comando; linhas vazias e linhas cujo primeiro caractere após espaços seja `#` são ignoradas. `__main__.py` já inicia a CLI interativa; a execução de arquivo será integrada em US-15. Na visualização, `show` e `stats` serão ignorados e não contarão como passos; na CLI são executados normalmente. O roteiro não escolhe um algoritmo global: cada `alloc` traz o seu.
+`commands.py` reconhece `init`, `alloc`, `freeid`, `freeaddr`, `show`, `stats` e `defrag`, valida quantidade e tipo de argumentos e preserva a linha original e seu número. `parse_script()` devolve a tupla apenas depois de validar todas as linhas; não executa comandos nem impõe regras de estado. `Session.execute()` despacha os comandos ao mesmo `MemorySimulator`, devolvendo `SessionResult` com mensagem, resultado da operação, snapshot e, nas consultas, estatísticas. Erros de execução não interrompem a sessão. O roteiro usa uma linha por comando; linhas vazias e linhas cujo primeiro caractere após espaços seja `#` são ignoradas. `__main__.py` inicia `cli` ou `run <arquivo>`. `run_script()` lê UTF-8, valida tudo antes do despacho e mostra erros de execução com sua linha, prosseguindo. Na visualização, `show` e `stats` serão ignorados e não contarão como passos; na CLI são executados normalmente. O roteiro não escolhe um algoritmo global: cada `alloc` traz o seu.
 
 Ao carregar um roteiro visual, o parser verifica **todas as linhas** antes de iniciar a reprodução e informa linha e motivo de erro sintático. Erros de execução, como falta de espaço ou ID inexistente, são resultados do respectivo passo: aparecem na tela, deixam o estado intacto e podem ser desfeitos. Um roteiro válido começa com `init` antes de operações de memória, podendo conter outro `init` para reiniciar a simulação.
 
@@ -96,7 +96,7 @@ O resultado da operação destacará o bloco alocado/liberado, buraco escolhido 
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização completa. Além dos arquivos de US-01 a US-13, `__main__.py` e `tests/test_cli.py` existem para US-14; `cli.py` contém também o laço interativo. O modo de arquivo e os módulos visuais seguem pendentes.
+Os caminhos abaixo descrevem a organização completa. Os arquivos textuais `__main__.py`, `cli.py`, `text_view.py`, `tests/test_cli.py` e `tests/test_presentations.py` estão implementados até US-15. Os módulos visuais seguem pendentes.
 
 | Arquivo | Função |
 | --- | --- |
@@ -120,6 +120,7 @@ Os caminhos abaixo descrevem a organização completa. Além dos arquivos de US-
 | `memory_simulator/memory_canvas.py` | Desenho proporcional do mapa, régua, blocos, ponteiro, cores e destaques no Canvas do Tkinter. |
 | `memory_simulator/visual.py` | Janela Tkinter, seleção de arquivo, controles, temporização da reprodução e atualização dos painéis a partir do `Player`. |
 | `examples/nextfit.cmd` | Roteiro do exemplo oficial de Next Fit para demonstração e verificação manual. |
+| `examples/primeiro-exemplo.cmd` | Roteiro executável da sessão de 64 bytes do enunciado, com `show` e `stats`. |
 | `examples/defrag.cmd` | Roteiro curto com liberação e as opções de compactação para demonstração. |
 | `examples/compare.cmd` | Cenário reproduzível para comparar os quatro algoritmos trocando as estratégias dos comandos de alocação. |
 | `tests/test_allocation.py` | Casos de escolha, empate, divisão de buraco, falha sem mutação e sem consumo de ID, Next Fit e sua volta circular. |

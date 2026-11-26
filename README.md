@@ -4,7 +4,7 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-US-01 a US-14 entregam o núcleo, o parser, o despacho, o mapa textual e a CLI interativa. A execução de roteiros por arquivo e a simulação visual ainda estão planejadas. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+US-01 a US-15 entregam o núcleo e a CLI interativa e por roteiro. A simulação visual ainda está planejada. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 Da raiz do repositório, sem instalação:
 
@@ -12,7 +12,15 @@ Da raiz do repositório, sem instalação:
 python -m memory_simulator cli
 ```
 
-Digite `init 64`, `alloc 10 first`, `alloc 8 first`, `freeid 2`, `alloc 6 best`, `show` e `stats` para reproduzir o primeiro exemplo do enunciado. Também estão disponíveis `freeaddr ENDERECO` e `defrag init|end|opt`. Cada `alloc` recebe um dos algoritmos `first`, `best`, `worst` ou `next`. `Ctrl+D` ou `Ctrl+C` encerra a sessão; `python -m memory_simulator --help` mostra os modos disponíveis. O modo textual não exige Tkinter.
+Para executar um roteiro de texto com um comando por linha:
+
+```sh
+python -m memory_simulator run examples/primeiro-exemplo.cmd
+```
+
+Linhas vazias e comentários iniciados por `#` são ignorados. `show` e `stats` são executados no roteiro como na sessão interativa. O arquivo inteiro é validado antes da execução; erros de sintaxe mostram a linha e cancelam o roteiro. Erros de execução mostram a linha e permitem continuar. O arquivo deve estar em UTF-8.
+
+Digite `init 64`, `alloc 10 first`, `alloc 8 first`, `freeid 2`, `alloc 6 best`, `show` e `stats` para reproduzir o primeiro exemplo do enunciado. Também estão disponíveis `freeaddr ENDERECO` e `defrag init|end|opt`. Cada `alloc` recebe um dos algoritmos `first`, `best`, `worst` ou `next`. `Ctrl+D` ou `Ctrl+C` encerra a sessão; `python -m memory_simulator --help` mostra `cli` e `run`. O modo textual não exige Tkinter.
 
 Exemplo da API disponível nesta etapa, executado na raiz do repositório:
 

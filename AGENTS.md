@@ -1,6 +1,6 @@
 # Instruções para desenvolvimento neste repositório
 
-Estado atual: US-01 a US-14 implementadas: núcleo, parser, `Session`, mapa textual e CLI interativa via `python -m memory_simulator cli`. A execução de roteiros por arquivo, `Player` e interface visual seguem `docs/user-stories.md`. Execute `python -m unittest discover -s tests -v` para verificar a etapa.
+Estado atual: US-01 a US-15 implementadas: núcleo, parser, `Session`, mapa textual e CLI interativa/por roteiro via `python -m memory_simulator cli` e `python -m memory_simulator run <arquivo>`. `Player` e interface visual seguem `docs/user-stories.md`. Execute `python -m unittest discover -s tests -v` para verificar a etapa.
 
 ## Contexto e ordem das fontes
 
