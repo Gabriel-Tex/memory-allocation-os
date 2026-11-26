@@ -90,6 +90,8 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 
 ### US-04 — Liberar pelo endereço inicial
 
+**Estado:** concluída para a API atual. **Evidência:** `python -m unittest discover -s tests -v` compara estado e `OperationResult` de `free_addr` e `free_id`, verifica coalescência e rejeita endereço interno, livre, negativo, fora do limite e anterior a `init` em `tests/test_simulator.py`. O cenário de endereços após compactação será integrado com E2.
+
 **História e descrição:** como estudante, quero liberar um bloco pelo endereço mostrado no mapa para relacionar a posição física à operação de liberação.
 
 **Dependências:** US-03.

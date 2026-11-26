@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: o modelo, a inicialização, First Fit e liberação por ID de US-01 a US-03 estão implementados. Os demais componentes descritos aqui continuam planejados.
+Estado: o modelo, a inicialização, First Fit e liberação por ID e endereço de US-01 a US-04 estão implementados. Os demais componentes descritos aqui continuam planejados.
 
 ## 1. Objetivo e limites
 
@@ -96,7 +96,7 @@ O resultado da operação destacará o bloco alocado/liberado, buraco escolhido 
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `simulator.py`, `__init__.py`, `tests/test_simulator.py` e `tests/test_allocation.py` já existem para US-01 a US-03; os outros módulos de código permanecem planejados.
+Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `simulator.py`, `__init__.py`, `tests/test_simulator.py` e `tests/test_allocation.py` já existem para US-01 a US-04; os outros módulos de código permanecem planejados.
 
 | Arquivo | Função |
 | --- | --- |

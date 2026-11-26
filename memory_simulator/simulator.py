@@ -100,3 +100,22 @@ class MemorySimulator:
             merged_holes=neighbors,
             final_hole=merged,
         )
+
+    def free_addr(self, address: int) -> OperationResult:
+        """Libera apenas o bloco ocupado que começa exatamente em ``address``."""
+
+        state = self._state
+        if state is None:
+            return OperationResult(False, "Erro: inicialize a memória com init antes de liberar")
+        if type(address) is not int or address < 0:
+            return OperationResult(False, "Erro: o endereço deve ser um inteiro não negativo")
+
+        block = next(
+            (block for block in state.blocks if block.start == address and block.id is not None),
+            None,
+        )
+        if block is None:
+            return OperationResult(False, "Erro: endereço @{} não inicia um bloco alocado".format(address))
+        # A identificação por endereço termina aqui. A transição e o relatório de
+        # coalescência são os mesmos da liberação por ID.
+        return self.free_id(block.id)

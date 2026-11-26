@@ -98,6 +98,39 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(failure.examined_holes, (Block(0, 8), Block(16, 8)))
         self.assertIs(simulator.state, before)
 
+    def test_free_addr_has_same_transition_and_report_as_free_id(self) -> None:
+        by_address = MemorySimulator()
+        by_id = MemorySimulator()
+        for simulator in (by_address, by_id):
+            simulator.init(32)
+            for _ in range(3):
+                simulator.alloc(8, FitAlg.FIRST)
+            simulator.free_id(1)
+            simulator.free_id(3)
+        result = by_address.free_addr(8)
+        self.assertEqual(result, by_id.free_id(2))
+        self.assertEqual(result.affected_block, Block(8, 8, 2))
+        self.assertEqual(result.merged_holes, (Block(0, 8), Block(16, 16)))
+        self.assertEqual(result.final_hole, Block(0, 32))
+        self.assertEqual(by_address.state, by_id.state)
+        self.assertEqual(by_address.state.next_id, 4)
+        self.assertEqual(by_address.state.next_fit_cursor, 24)
+
+    def test_free_addr_rejects_internal_free_or_out_of_range_address(self) -> None:
+        simulator = MemorySimulator()
+        self.assertFalse(simulator.free_addr(0).success)
+        self.assertIsNone(simulator.state)
+        simulator.init(16)
+        simulator.alloc(8, FitAlg.FIRST)
+        before = simulator.state
+        for address in (-1, 1, 7, 8, 15, 16, 17, "0", 0.0, True, None):
+            self.assertFalse(simulator.free_addr(address).success)
+            self.assertIs(simulator.state, before)
+        self.assertTrue(simulator.free_addr(0).success)
+        before = simulator.state
+        self.assertFalse(simulator.free_addr(0).success)
+        self.assertIs(simulator.state, before)
+
 
 if __name__ == "__main__":
     unittest.main()
