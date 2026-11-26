@@ -258,6 +258,8 @@ Objetivo: entregar um modo de uso completo no terminal, sem instalação obrigat
 
 ### US-13 — Exibir mapa e estatísticas no terminal
 
+**Estado:** concluída na apresentação textual. **Evidência:** `python -m unittest discover -s tests -v` verifica as duas linhas e métricas do exemplo oficial de 64 bytes, consulta sem mutação, mapa de 130 bytes em três trechos e IDs ≥ 10 em `tests/test_presentations.py`. `cli.show()` imprime o mapa consultado na `Session`.
+
 **História e descrição:** como estudante, quero executar `show` e `stats` para conferir posições, IDs e fragmentação após cada operação.
 
 **Dependências:** US-07 e US-12.

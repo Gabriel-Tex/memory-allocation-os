@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 a US-12 implementaram o núcleo de memória, o parser e o despacho sem histórico; as interfaces seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
+Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 a US-13 implementaram o núcleo, o parser, o despacho e o mapa textual; o laço da CLI e a interface visual seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
 
 As entregas estão divididas em 24 histórias e sete épicos em `docs/user-stories.md`. Use os critérios de aceite de cada história para confirmar as decisões descritas aqui e a matriz final para conferir a cobertura do enunciado. Essa divisão organiza a implementação sem adicionar camadas ao simulador.
 
@@ -75,7 +75,7 @@ Quando nenhum buraco comporta o pedido, o simulador calcula livre total e maior 
 
 O Canvas inicial desenha toda a memória proporcionalmente e inclui régua de endereços, cores por ID e uma lista lateral com ID, endereço e tamanho. `OperationResult` informa o que destacar: buraco escolhido/examinado, bloco alocado/liberado, fusões e movimentos. Rótulos ou contornos tornam a informação legível sem depender só de cor. Zoom e rolagem não entram no MVP.
 
-A CLI formata o mapa em duas linhas por trecho de até 64 bytes. Até 64 bytes e com IDs de um dígito, mantém o formato do exemplo. Trechos adicionais mostram seus intervalos de endereços. Se houver IDs com mais de um dígito, aumenta a largura de **cada célula de byte** nas duas linhas, preservando o alinhamento e exibindo o ID completo. O enunciado não especifica como imprimir IDs ≥ 10; esta escolha fica registrada porque pode diferir de uma comparação automática que espere outro formato. Quebrar em 64 colunas limita a largura de uma saída como `init 100000`, sem omitir bytes.
+`text_view.py` formata o mapa em duas linhas por trecho de até 64 bytes; `cli.show()` consulta o núcleo e o imprime. Até 64 bytes e com IDs de um dígito, mantém o formato do exemplo. Trechos adicionais mostram seus intervalos de endereços. Se houver IDs com mais de um dígito, aumenta a largura de **cada célula de byte** nas duas linhas, preservando o alinhamento e exibindo o ID completo. O enunciado não especifica como imprimir IDs ≥ 10; esta escolha fica registrada porque pode diferir de uma comparação automática que espere outro formato. Quebrar em 64 colunas limita a largura de uma saída como `init 100000`, sem omitir bytes. Os blocos ativos são listados na ordem física; quando não há nenhum, a lista mostra `nenhum`.
 
 ## Comentários, documentação e validação
 

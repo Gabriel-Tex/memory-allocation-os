@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: US-01 a US-12 implementam o núcleo, o parser e o despacho sem histórico. CLI, `Player` e interface visual continuam planejados.
+Estado: US-01 a US-13 implementam o núcleo, o parser, o despacho e a formatação textual de mapa e estatísticas. O laço da CLI, `Player` e interface visual continuam planejados.
 
 ## 1. Objetivo e limites
 
@@ -76,9 +76,9 @@ Se nenhum buraco comportar o pedido, o resultado deve permitir à CLI exibir exa
 
 ### Estatísticas e apresentação textual
 
-`ocupado = soma dos tamanhos ocupados`, `livre = total - ocupado`, `buracos = número de blocos livres`, `maior buraco = máximo dos tamanhos livres` (zero se não houver) e `uso efetivo = 100 × ocupado / total`, sem arredondamento no núcleo; a apresentação futura usará duas casas decimais. Fragmentação externa é reportada como **quantidade de buracos**, exatamente como definida no trabalho; não se inventa uma taxa adicional.
+`ocupado = soma dos tamanhos ocupados`, `livre = total - ocupado`, `buracos = número de blocos livres`, `maior buraco = máximo dos tamanhos livres` (zero se não houver) e `uso efetivo = 100 × ocupado / total`, sem arredondamento no núcleo; `text_view.py` apresenta duas casas decimais. Fragmentação externa é reportada como **quantidade de buracos**, exatamente como definida no trabalho; não se inventa uma taxa adicional.
 
-O `show` gera as duas linhas por endereço do exemplo e lista os blocos ativos com `id`, endereço e tamanho. Para até 64 bytes e IDs de um dígito, o formato do exemplo é preservado. Para memórias maiores, o mapa é quebrado em trechos de até 64 bytes, com o intervalo de endereços indicado em cada trecho; isso evita linhas de milhares de colunas. Para IDs de dois ou mais dígitos, o formatador amplia igualmente a largura de cada célula nas duas linhas, preservando alinhamento e ID completo. **O enunciado não define a representação de IDs ≥ 10**: essa largura variável é uma decisão local e pode produzir saída diferente de um comparador automático que presuma outro formato. A lista textual de blocos mantém o ID exato em todos os casos.
+`text_view.format_map()` gera as duas linhas por endereço do exemplo e lista os blocos ativos com `id`, endereço e tamanho. Para até 64 bytes e IDs de um dígito, o formato do exemplo é preservado. Para memórias maiores, o mapa é quebrado em trechos de até 64 bytes, com o intervalo de endereços indicado em cada trecho; isso evita linhas de milhares de colunas. Para IDs de dois ou mais dígitos, o formatador amplia igualmente a largura de cada célula nas duas linhas, preservando alinhamento e ID completo. **O enunciado não define a representação de IDs ≥ 10**: essa largura variável é uma decisão local e pode produzir saída diferente de um comparador automático que presuma outro formato. A lista textual de blocos mantém o ID exato em todos os casos. `cli.show()` já consulta e imprime esse texto; o laço da CLI será integrado na próxima história.
 
 ## 4. Comandos, roteiro e histórico
 
@@ -96,7 +96,7 @@ O resultado da operação destacará o bloco alocado/liberado, buraco escolhido 
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `compaction.py`, `simulator.py`, `commands.py`, `session.py`, `__init__.py`, `tests/test_simulator.py`, `tests/test_allocation.py`, `tests/test_compaction.py` e `tests/test_commands_session.py` já existem para US-01 a US-12; os outros módulos de código permanecem planejados.
+Os caminhos abaixo descrevem a organização completa. Além dos arquivos de US-01 a US-12, `text_view.py`, `cli.py` (apenas `show()`) e `tests/test_presentations.py` existem para US-13. O laço textual e os demais módulos planejados seguem pendentes.
 
 | Arquivo | Função |
 | --- | --- |

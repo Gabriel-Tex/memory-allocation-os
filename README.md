@@ -4,7 +4,7 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-O núcleo, o parser e o despacho estão disponíveis nas US-01 a US-12. `MemorySimulator` implementa alocação, liberação, estatísticas, consulta do estado e os três modos de compactação. `parse_command()` e `parse_script()` interpretam a sintaxe comum; `Session.execute()` executa cada comando sem guardar histórico. A CLI e a simulação visual ainda estão planejadas. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+O núcleo, o parser e o despacho estão disponíveis nas US-01 a US-12. A US-13 acrescenta o mapa textual e as estatísticas formatadas, incluindo `show(session)` em `memory_simulator/cli.py`. O laço interativo, a execução de roteiros e a simulação visual ainda estão planejados. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 Exemplo da API disponível nesta etapa, executado na raiz do repositório:
 
@@ -33,6 +33,17 @@ session = Session()
 for command in commands:
     result = session.execute(command)
     print(result.message, result.state, result.statistics)
+```
+
+Para exibir o mapa pela API nesta etapa:
+
+```python
+from memory_simulator import Session
+from memory_simulator.cli import show
+
+session = Session()
+session.simulator.init(64)
+show(session)
 ```
 
 Verificação: `python -m unittest discover -s tests -v`.
