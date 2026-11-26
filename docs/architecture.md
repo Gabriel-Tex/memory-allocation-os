@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: US-01 a US-10 implementam o modelo, alocação, liberação, estatísticas e os três modos de `defrag`. Parser, CLI e interface visual continuam planejados.
+Estado: US-01 a US-11 implementam o núcleo e o parser da linguagem de comandos. Despacho, CLI e interface visual continuam planejados.
 
 ## 1. Objetivo e limites
 
@@ -82,7 +82,7 @@ O `show` gera as duas linhas por endereço do exemplo e lista os blocos ativos c
 
 ## 4. Comandos, roteiro e histórico
 
-O parser único reconhece `init`, `alloc`, `freeid`, `freeaddr`, `show`, `stats` e `defrag`, valida quantidade e tipo de argumentos e preserva número de linha para diagnósticos em roteiros. A CLI aceita entrada interativa e execução de arquivo. O roteiro usa uma linha por comando; linhas vazias e linhas cujo primeiro caractere após espaços seja `#` são ignoradas. Na visualização, `show` e `stats` são ignorados e não contam como passos; na CLI são executados normalmente. O roteiro não escolhe um algoritmo global: cada `alloc` traz o seu.
+`commands.py` já reconhece `init`, `alloc`, `freeid`, `freeaddr`, `show`, `stats` e `defrag`, valida quantidade e tipo de argumentos e preserva a linha original e seu número. `parse_script()` devolve a tupla apenas depois de validar todas as linhas; não executa comandos nem impõe regras de estado. O roteiro usa uma linha por comando; linhas vazias e linhas cujo primeiro caractere após espaços seja `#` são ignoradas. A CLI aceitará entrada interativa e execução de arquivo. Na visualização, `show` e `stats` serão ignorados e não contarão como passos; na CLI serão executados normalmente. O roteiro não escolhe um algoritmo global: cada `alloc` traz o seu.
 
 Ao carregar um roteiro visual, o parser verifica **todas as linhas** antes de iniciar a reprodução e informa linha e motivo de erro sintático. Erros de execução, como falta de espaço ou ID inexistente, são resultados do respectivo passo: aparecem na tela, deixam o estado intacto e podem ser desfeitos. Um roteiro válido começa com `init` antes de operações de memória, podendo conter outro `init` para reiniciar a simulação.
 
@@ -96,7 +96,7 @@ O resultado da operação destacará o bloco alocado/liberado, buraco escolhido 
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `compaction.py`, `simulator.py`, `__init__.py`, `tests/test_simulator.py`, `tests/test_allocation.py` e `tests/test_compaction.py` já existem para US-01 a US-10; os outros módulos de código permanecem planejados.
+Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `compaction.py`, `simulator.py`, `commands.py`, `__init__.py`, `tests/test_simulator.py`, `tests/test_allocation.py`, `tests/test_compaction.py` e `tests/test_commands_session.py` já existem para US-01 a US-11; os outros módulos de código permanecem planejados.
 
 | Arquivo | Função |
 | --- | --- |

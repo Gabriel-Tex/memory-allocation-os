@@ -219,6 +219,8 @@ Objetivo: interpretar uma única linguagem de comandos e executá-la nos dois mo
 
 ### US-11 — Interpretar comandos e validar roteiros
 
+**Estado:** concluída na API do parser. **Evidência:** `python -m unittest discover -s tests -v` verifica todos os comandos e opções, texto/linha de origem, brancos e comentários, quantidade de argumentos, inteiros inválidos, opções desconhecidas e validação integral do roteiro em `tests/test_commands_session.py`.
+
 **História e descrição:** como usuário, quero escrever comandos iguais no terminal e no arquivo para reaproveitar meus experimentos.
 
 **Dependências:** nenhuma para o parser; contratos dos comandos definidos na arquitetura.

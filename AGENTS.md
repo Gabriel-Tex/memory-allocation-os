@@ -1,6 +1,6 @@
 # Instruções para desenvolvimento neste repositório
 
-Estado atual: US-01 a US-10 implementadas no núcleo: snapshots imutáveis, `init`, First/Best/Worst/Next Fit, `free_id`/`free_addr` com coalescência, `stats()` e `defrag end/init/opt` com relatório de movimentos e custos. Antes de `init`, `stats()` levanta `ValueError` sem mutação. Execute `python -m unittest discover -s tests -v` para verificar a etapa. As interfaces seguem `docs/user-stories.md`.
+Estado atual: US-01 a US-11 implementadas: núcleo de memória completo e parser tipado em `memory_simulator/commands.py`, com validação integral de roteiros e diagnósticos por linha. O despacho `Session` e as interfaces seguem `docs/user-stories.md`. Execute `python -m unittest discover -s tests -v` para verificar a etapa.
 
 ## Contexto e ordem das fontes
 

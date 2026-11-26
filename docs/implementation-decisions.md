@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 a US-10 implementaram o modelo imutável, a inicialização, os quatro algoritmos Fit, liberação por ID ou endereço, estatísticas e os três modos de `defrag`; as interfaces e demais operações seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
+Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 a US-11 implementaram o núcleo de memória e o parser de comandos; o despacho e as interfaces seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
 
 As entregas estão divididas em 24 histórias e sete épicos em `docs/user-stories.md`. Use os critérios de aceite de cada história para confirmar as decisões descritas aqui e a matriz final para conferir a cobertura do enunciado. Essa divisão organiza a implementação sem adicionar camadas ao simulador.
 
@@ -69,7 +69,7 @@ Quando nenhum buraco comporta o pedido, o simulador calcula livre total e maior 
 
 ## Comandos, visualização e reversão
 
-`commands.py` interpreta tanto a CLI quanto arquivos de roteiro. Linhas vazias e comentários iniciados por `#` após espaços iniciais são ignorados. A CLI executa `show` e `stats`; a visualização os ignora e não os conta como passos. Cada `alloc` fornece explicitamente seu algoritmo. Erros de sintaxe em roteiros são apresentados com número de linha antes do início da reprodução; erros de execução aparecem no passo correspondente. `Session` despacha comandos, mas não retém estados anteriores, de modo que a CLI não acumula histórico ao executar roteiros longos.
+`commands.py` já interpreta uma linha ou um roteiro inteiro e devolve `Command` imutáveis com espécie, argumentos tipados, texto original e linha. O parser aceita apenas inteiros decimais escritos sem separadores; sinal é aceito, e limites como tamanho positivo pertencem ao simulador. `CommandSyntaxError` distingue erro de forma de erro de execução e inclui a linha original do arquivo. Linhas vazias e comentários iniciados por `#` após espaços iniciais são ignorados. `parse_script()` valida tudo antes de devolver uma tupla, sem executar parcialmente o roteiro. A CLI executará `show` e `stats`; o `Player` visual os ignorará na contagem de passos. Cada `alloc` fornece seu algoritmo. `Session` continua planejada para despachar sem histórico.
 
 `Player`, exclusivo do modo visual, guarda `MemoryState` imutáveis e `OperationResult`. Ao voltar, restaura o estado anterior completo, não apenas o desenho; isso recupera o próximo ID e o ponteiro. Avançar novamente pode reutilizar o resultado já calculado. `Tk.after` controla a reprodução no próprio laço da interface; não serão necessárias threads. O intervalo é lido com `float(texto.replace(',', '.'))`, aceitando `0,5` e `0.5`; valores não finitos ou menores/iguais a zero são rejeitados. Após converter para milissegundos, o agendamento usa no mínimo 1 ms.
 
