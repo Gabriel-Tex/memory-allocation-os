@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este é o registro das decisões **planejadas** para o simulador. Ainda não há código implementado. Durante o desenvolvimento, cada decisão deverá ser confirmada ou corrigida aqui para que o documento descreva a implementação real entregue. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
+Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 implementou o modelo imutável e a inicialização; as demais operações seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
 
 As entregas estão divididas em 24 histórias e sete épicos em `docs/user-stories.md`. Use os critérios de aceite de cada história para confirmar as decisões descritas aqui e a matriz final para conferir a cobertura do enunciado. Essa divisão organiza a implementação sem adicionar camadas ao simulador.
 
@@ -12,7 +12,7 @@ O simulador representará uma memória física contígua de tamanho fixo após `
 
 ### Estrutura de cada bloco
 
-`Block`, definido em `memory_simulator/model.py`, será uma `dataclass` imutável com:
+`Block`, definido em `memory_simulator/model.py`, é uma `dataclass` imutável com:
 
 | Campo | Tipo previsto | Significado |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Os blocos são mantidos em uma tupla, na ordem dos endereços. Eles cobrem toda 
 
 ### Estado completo
 
-`MemoryState`, também imutável, reúne `total_size`, `blocks`, `next_id` e `next_fit_cursor`. A sessão usa ausência de estado antes do primeiro `init`. `init` cria um único bloco livre e redefine contador e ponteiro; uma chamada posterior reinicia a simulação. O ponteiro guarda o endereço imediatamente após a **última alocação bem-sucedida, qualquer que seja o algoritmo**. Pode valer `total_size`; nesse caso, a próxima busca Next Fit dá a volta ao início. Liberação, falha de alocação e erro não o movem; `defrag` o redefine para zero.
+`MemoryState`, também imutável, reúne `total_size`, `blocks`, `next_id` e `next_fit_cursor`. `MemorySimulator.state` é `None` antes do primeiro `init`. `init` cria um único bloco livre e redefine contador e ponteiro; uma chamada posterior reinicia a simulação. O construtor do snapshot verifica cobertura, ordem, IDs ativos, ponteiro e coalescência. A transição só publica o novo estado depois de construí-lo. O ponteiro guarda o endereço imediatamente após a **última alocação bem-sucedida, qualquer que seja o algoritmo**. Pode valer `total_size`; nesse caso, a próxima busca Next Fit dá a volta ao início. Liberação, falha de alocação e erro não o movem; `defrag` o redefine para zero.
 
 A tupla de blocos representa um vetor **lógico** da memória física. Não haverá uma segunda lista mutável com uma posição por byte. O `show` expande os blocos por byte apenas ao formatar a saída. Essa decisão mantém uma única fonte de verdade, evita sincronização entre estruturas redundantes e não faz o custo da escolha de buracos crescer com o tamanho total da memória. A lista por byte é um produto de apresentação, não o estado do alocador.
 

@@ -2,7 +2,7 @@
 
 ## Escopo e uso do backlog
 
-Este backlog cobre a implementação completa do trabalho do professor Fernando Trinta, conforme `context/description/descfinal.pdf`, e as decisões de `architecture.md` e `implementation-decisions.md`. Todas as histórias estão **planejadas**. Os critérios podem ser verificados primeiro pela API do simulador e, depois, pelas interfaces que a utilizam. Uma história de núcleo não exige uma tela própria para ser aceita.
+Este backlog cobre a implementação completa do trabalho do professor Fernando Trinta, conforme `context/description/descfinal.pdf`, e as decisões de `architecture.md` e `implementation-decisions.md`. O andamento e as evidências são registrados em cada história. Os critérios podem ser verificados primeiro pela API do simulador e, depois, pelas interfaces que a utilizam. Uma história de núcleo não exige uma tela própria para ser aceita.
 
 Os IDs são estáveis. A ordem abaixo é a recomendada para implementação; as dependências indicam os pré-requisitos reais, sem obrigar a conclusão de todo épico anterior. Os épicos agrupam capacidades distintas. O compartilhamento do núcleo é intencional: duplicar regras para obter independência entre interfaces comprometeria a correção do simulador.
 
@@ -34,6 +34,8 @@ Estes critérios se aplicam a todas as histórias, além dos critérios específ
 Objetivo: fornecer uma API de alocação contígua correta e independente das interfaces. Arquivos principais: `model.py`, `simulator.py`, `allocation.py`, `tests/test_simulator.py` e `tests/test_allocation.py`.
 
 ### US-01 — Inicializar e reinicializar a memória
+
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` verifica estado inicial, reinicialização, argumentos inválidos, imutabilidade e invariantes em `tests/test_simulator.py`. A guarda das operações antes de `init` será verificada com US-02/US-03, quando essas operações passarem a existir.
 
 **História e descrição:** como estudante, quero criar uma memória de tamanho escolhido e poder reiniciá-la para começar experimentos com condições conhecidas.
 

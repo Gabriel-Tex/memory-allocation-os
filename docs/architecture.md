@@ -1,4 +1,6 @@
-# Arquitetura proposta — simulador de alocação de memória
+# Arquitetura — simulador de alocação de memória
+
+Estado: o modelo e a inicialização de US-01 estão implementados. Os demais componentes descritos aqui continuam planejados.
 
 ## 1. Objetivo e limites
 
@@ -36,8 +38,8 @@ Planeja-se Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para esta
 
 ### Representação da memória
 
-- `Block`: registro imutável com `start`, `size` e `id` (`None` significa livre). O intervalo ocupado é `[start, start + size)`, com fim exclusivo.
-- `MemoryState`: registro imutável com `total_size`, tupla de blocos ordenados por endereço, `next_id` e `next_fit_cursor`. Antes de `init`, a sessão não possui estado de memória.
+- `Block`: registro imutável com `start`, `size` e `id` (`None` significa livre). O intervalo ocupado é `[start, start + size)`, com fim exclusivo; `end` é derivado.
+- `MemoryState`: registro imutável com `total_size`, tupla de blocos ordenados por endereço, `next_id` e `next_fit_cursor`. Antes de `init`, `MemorySimulator.state` é `None`.
 - A lista de blocos é o **vetor lógico da memória física**: os blocos cobrem todos os endereços de `0` a `total_size - 1`. Não se mantém um segundo vetor por byte como fonte de verdade; o mapa textual por byte é derivado desse estado. Isso evita duas representações mutáveis que poderiam divergir e mantém a operação sobre buracos proporcional ao número de blocos, não ao total de bytes.
 - Em todo estado válido: tamanhos são positivos; blocos não se sobrepõem nem deixam lacunas fora dos blocos livres; dois blocos livres nunca são adjacentes; IDs ativos são únicos; `next_id` é maior que qualquer ID já emitido; `0 <= next_fit_cursor <= total_size`. O valor `total_size` é possível quando a última alocação termina no fim da memória: a próxima busca dá a volta para zero.
 - Uma operação bem-sucedida constrói um novo `MemoryState`. Falhas retornam um erro estruturado e preservam exatamente o estado anterior. As telas recebem estados somente para leitura.
