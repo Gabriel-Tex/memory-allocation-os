@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: US-01 a US-11 implementam o núcleo e o parser da linguagem de comandos. Despacho, CLI e interface visual continuam planejados.
+Estado: US-01 a US-12 implementam o núcleo, o parser e o despacho sem histórico. CLI, `Player` e interface visual continuam planejados.
 
 ## 1. Objetivo e limites
 
@@ -53,7 +53,7 @@ Planeja-se Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para esta
 | `init(tamanho)` | Aceita inteiro positivo, cria um único bloco livre, redefine o próximo ID para 1 e o ponteiro Next Fit para 0. É exigido antes dos outros comandos; nova chamada reinicia a memória. |
 | `alloc(tamanho, algoritmo)` | Aceita inteiro positivo e `first`, `best`, `worst` ou `next`. Escolhe um buraco, aloca **no início dele**, deixa a sobra livre, emite ID sequencial e resultado com rastreio da busca. Toda alocação bem-sucedida atualiza o ponteiro Next Fit para o fim do novo bloco, mesmo quando usa outro algoritmo; falha não consome ID nem move ponteiro. |
 | `free_id(id)` / `free_addr(endereço)` | Localizam apenas bloco alocado existente; `free_addr` exige seu endereço **inicial**. Liberam e unem buracos adjacentes. Não alteram o ponteiro Next Fit. Erro não altera o estado. |
-| `show()` | `MemorySimulator.show()` fornece uma visão somente para leitura. `cli.py` expõe `show()` para formatar e exibir o mapa em duas linhas (`#`/`.` e IDs), deixando explícito o método pedido no enunciado. |
+| `show()` | Implementado no núcleo: `MemorySimulator.show()` fornece um snapshot somente para leitura e levanta `ValueError` antes de `init`. O futuro `cli.py` exporá `show()` para formatar e exibir o mapa em duas linhas (`#`/`.` e IDs). |
 | `stats()` | Implementado: devolve `Statistics` imutável com total, ocupado, livre, quantidade de buracos, maior buraco livre e uso efetivo percentual. Antes de `init`, levanta `ValueError` sem alterar o estado. |
 | `defrag(opção)` | Os modos `END`, `INIT` e `OPT` estão implementados: preservam ordem, tamanhos e IDs, deixam no máximo um buraco e informam movimentos, custo e corte; redefinem o ponteiro para 0 mesmo sem movimento. |
 
@@ -82,7 +82,7 @@ O `show` gera as duas linhas por endereço do exemplo e lista os blocos ativos c
 
 ## 4. Comandos, roteiro e histórico
 
-`commands.py` já reconhece `init`, `alloc`, `freeid`, `freeaddr`, `show`, `stats` e `defrag`, valida quantidade e tipo de argumentos e preserva a linha original e seu número. `parse_script()` devolve a tupla apenas depois de validar todas as linhas; não executa comandos nem impõe regras de estado. O roteiro usa uma linha por comando; linhas vazias e linhas cujo primeiro caractere após espaços seja `#` são ignoradas. A CLI aceitará entrada interativa e execução de arquivo. Na visualização, `show` e `stats` serão ignorados e não contarão como passos; na CLI serão executados normalmente. O roteiro não escolhe um algoritmo global: cada `alloc` traz o seu.
+`commands.py` reconhece `init`, `alloc`, `freeid`, `freeaddr`, `show`, `stats` e `defrag`, valida quantidade e tipo de argumentos e preserva a linha original e seu número. `parse_script()` devolve a tupla apenas depois de validar todas as linhas; não executa comandos nem impõe regras de estado. `Session.execute()` despacha os comandos ao mesmo `MemorySimulator`, devolvendo `SessionResult` com mensagem, resultado da operação, snapshot e, nas consultas, estatísticas. Erros de execução não interrompem a sessão. O roteiro usa uma linha por comando; linhas vazias e linhas cujo primeiro caractere após espaços seja `#` são ignoradas. A CLI aceitará entrada interativa e execução de arquivo. Na visualização, `show` e `stats` serão ignorados e não contarão como passos; na CLI serão executados normalmente. O roteiro não escolhe um algoritmo global: cada `alloc` traz o seu.
 
 Ao carregar um roteiro visual, o parser verifica **todas as linhas** antes de iniciar a reprodução e informa linha e motivo de erro sintático. Erros de execução, como falta de espaço ou ID inexistente, são resultados do respectivo passo: aparecem na tela, deixam o estado intacto e podem ser desfeitos. Um roteiro válido começa com `init` antes de operações de memória, podendo conter outro `init` para reiniciar a simulação.
 
@@ -96,7 +96,7 @@ O resultado da operação destacará o bloco alocado/liberado, buraco escolhido 
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `compaction.py`, `simulator.py`, `commands.py`, `__init__.py`, `tests/test_simulator.py`, `tests/test_allocation.py`, `tests/test_compaction.py` e `tests/test_commands_session.py` já existem para US-01 a US-11; os outros módulos de código permanecem planejados.
+Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `compaction.py`, `simulator.py`, `commands.py`, `session.py`, `__init__.py`, `tests/test_simulator.py`, `tests/test_allocation.py`, `tests/test_compaction.py` e `tests/test_commands_session.py` já existem para US-01 a US-12; os outros módulos de código permanecem planejados.
 
 | Arquivo | Função |
 | --- | --- |

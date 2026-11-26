@@ -236,6 +236,8 @@ Objetivo: interpretar uma única linguagem de comandos e executá-la nos dois mo
 
 ### US-12 — Executar comandos sem acumular histórico
 
+**Estado:** concluída na API de despacho. **Evidência:** `python -m unittest discover -s tests -v` compara o roteiro oficial com chamadas diretas ao núcleo, despacha os sete comandos e os três modos de `defrag`, verifica consultas sem mutação, falhas antes/depois de `init` e continuidade da sessão; `vars(Session())` contém somente a referência ao simulador em `tests/test_commands_session.py`.
+
 **História e descrição:** como usuário, quero obter o mesmo resultado para um comando em qualquer interface para confiar na simulação.
 
 **Dependências:** US-11; operações de E1/E2 conforme o comando.

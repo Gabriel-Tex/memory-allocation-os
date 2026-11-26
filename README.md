@@ -4,7 +4,7 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-O núcleo e o parser estão sendo implementados por histórias. US-01 a US-10 fornecem `MemorySimulator.init()`, `alloc()` com First, Best, Worst e Next Fit, `free_id()` e `free_addr()` com coalescência, `stats()` e os três modos de `defrag()`. US-11 fornece `parse_command()` e `parse_script()` para a sintaxe comum da CLI e dos roteiros, sem executar comandos. O despacho, a CLI e a simulação visual ainda estão planejados. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+O núcleo, o parser e o despacho estão disponíveis nas US-01 a US-12. `MemorySimulator` implementa alocação, liberação, estatísticas, consulta do estado e os três modos de compactação. `parse_command()` e `parse_script()` interpretam a sintaxe comum; `Session.execute()` executa cada comando sem guardar histórico. A CLI e a simulação visual ainda estão planejadas. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 Exemplo da API disponível nesta etapa, executado na raiz do repositório:
 
@@ -25,10 +25,14 @@ print(simulator.state)
 O parser recebe o conteúdo de um roteiro como texto e valida todas as linhas antes de devolver comandos:
 
 ```python
+from memory_simulator import Session
 from memory_simulator.commands import parse_script
 
 commands = parse_script("# exemplo\ninit 16\nalloc 4 first\nshow\n")
-print(commands)
+session = Session()
+for command in commands:
+    result = session.execute(command)
+    print(result.message, result.state, result.statistics)
 ```
 
 Verificação: `python -m unittest discover -s tests -v`.

@@ -1,6 +1,6 @@
 # Instruções para desenvolvimento neste repositório
 
-Estado atual: US-01 a US-11 implementadas: núcleo de memória completo e parser tipado em `memory_simulator/commands.py`, com validação integral de roteiros e diagnósticos por linha. O despacho `Session` e as interfaces seguem `docs/user-stories.md`. Execute `python -m unittest discover -s tests -v` para verificar a etapa.
+Estado atual: US-01 a US-12 implementadas: núcleo de memória completo, parser tipado em `commands.py` com validação integral de roteiros e `Session` sem histórico em `session.py`. `MemorySimulator.show()` devolve snapshot imutável; `SessionResult` carrega os dados para apresentação. CLI, `Player` e interface visual seguem `docs/user-stories.md`. Execute `python -m unittest discover -s tests -v` para verificar a etapa.
 
 ## Contexto e ordem das fontes
 

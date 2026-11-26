@@ -121,6 +121,17 @@ class MemorySimulator:
         # coalescência são os mesmos da liberação por ID.
         return self.free_id(block.id)
 
+    def show(self) -> MemoryState:
+        """Devolve o snapshot imutável atual para a apresentação do mapa.
+
+        Antes de ``init`` não há memória a apresentar; a consulta levanta
+        ``ValueError`` sem criar ou modificar estado.
+        """
+
+        if self._state is None:
+            raise ValueError("Erro: inicialize a memória com init antes de mostrar o mapa")
+        return self._state
+
     def stats(self) -> Statistics:
         """Calcula uso e fragmentação do snapshot atual, sem modificá-lo.
 

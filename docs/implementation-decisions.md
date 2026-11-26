@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 a US-11 implementaram o núcleo de memória e o parser de comandos; o despacho e as interfaces seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
+Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 a US-12 implementaram o núcleo de memória, o parser e o despacho sem histórico; as interfaces seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
 
 As entregas estão divididas em 24 histórias e sete épicos em `docs/user-stories.md`. Use os critérios de aceite de cada história para confirmar as decisões descritas aqui e a matriz final para conferir a cobertura do enunciado. Essa divisão organiza a implementação sem adicionar camadas ao simulador.
 
@@ -39,8 +39,8 @@ A tupla de blocos representa um vetor **lógico** da memória física. Não have
 | `FitAlg` e `DefragOption` | Limitar algoritmos e opções a valores válidos com `Enum` comum. |
 | `Statistics` | Transportar total, ocupado, livre, quantidade de buracos, maior buraco e uso percentual sem texto de apresentação; implementado em US-07. |
 | `OperationResult` | Transportar sucesso/erro e informações do passo: bloco afetado, buraco escolhido, ordem de inspeção, coalescência, movimentos e custos. |
-| `MemorySimulator` | Expor `init`, `alloc`, `free_id`, `free_addr`, `stats` e `defrag` com transições atômicas; `show` permanece planejado. |
-| `Session` | Despachar um comando para o simulador sem guardar histórico; usada pela CLI e pelo reprodutor visual. |
+| `MemorySimulator` | Expor `init`, `alloc`, `free_id`, `free_addr`, `show`, `stats` e `defrag`; transições atômicas e consultas sem mutação. |
+| `Session` e `SessionResult` | Despachar comando tipado sem histórico e devolver operação ou consulta estruturada; serão usados pela CLI e pelo reprodutor visual. |
 | `Player` | Guardar estados, resultados e índice do roteiro visual para avançar, voltar e reiniciar. |
 | Parser de comandos | Converter texto em comandos tipados; validar sintaxe e reportar linha do roteiro. |
 | CLI e janela Tkinter | Coletar ações e apresentar estado/resultados; não escolher buracos nem alterar blocos diretamente. |
@@ -53,7 +53,7 @@ A versão mínima é Python 3.9. Serão usadas `dataclass(frozen=True)`, `Enum`,
 2. Uma operação calcula o novo conjunto de blocos antes de publicá-lo. Se falhar, retorna um resultado de erro e mantém o mesmo `MemoryState`, incluindo contador e ponteiro. Erros esperados são dados do resultado; falhas de programação continuam sendo exceções.
 3. Toda alocação ocupa o início do buraco escolhido. Se houver sobra, ela permanece livre como bloco seguinte. O ID é atribuído apenas depois de encontrada uma posição válida.
 4. Toda liberação converte o bloco ocupado em livre e une buracos contíguos nos dois lados. O resultado registra os blocos unidos para a interface visual.
-5. `MemorySimulator.show()` fornece uma visão somente para leitura; `cli.py` também expõe `show()`, que chama o simulador, passa o estado ao formatador de `text_view.py` e exibe o mapa. Assim o método de exibição pedido pelo professor fica evidente sem acoplar impressão ao núcleo. `stats()` soma os tamanhos ocupados, deriva livre de total menos ocupado, conta blocos livres e calcula o maior buraco. Devolve `Statistics` imutável com `usage_percent = 100 × occupied / total_size`, sem arredondamento; a apresentação futura exibirá duas casas decimais. Antes de `init`, levanta `ValueError` com mensagem clara e preserva o estado, como consulta sem resultado possível.
+5. `MemorySimulator.show()` devolve o snapshot imutável atual; o futuro `cli.py` também exporá `show()` para formatar e exibir o mapa. Assim a exibição pedida pelo professor ficará explícita sem acoplar impressão ao núcleo. `stats()` soma os tamanhos ocupados, deriva livre de total menos ocupado, conta blocos livres e calcula o maior buraco. Devolve `Statistics` imutável com `usage_percent = 100 × occupied / total_size`, sem arredondamento; a apresentação futura exibirá duas casas decimais. Ambas as consultas levantam `ValueError` antes de `init`, sem mutação; `Session` transforma esses erros esperados em `SessionResult` de falha.
 
 As invariantes são: `total_size > 0` após `init`; todos os blocos têm tamanho positivo; o primeiro começa em zero; cada bloco começa no fim do anterior; o último termina em `total_size`; não existem livres adjacentes; IDs ativos são únicos; e `0 <= next_fit_cursor <= total_size`. Os testes devem verificar essas condições após cada transição importante, inclusive quando uma operação falha.
 
@@ -69,7 +69,7 @@ Quando nenhum buraco comporta o pedido, o simulador calcula livre total e maior 
 
 ## Comandos, visualização e reversão
 
-`commands.py` já interpreta uma linha ou um roteiro inteiro e devolve `Command` imutáveis com espécie, argumentos tipados, texto original e linha. O parser aceita apenas inteiros decimais escritos sem separadores; sinal é aceito, e limites como tamanho positivo pertencem ao simulador. `CommandSyntaxError` distingue erro de forma de erro de execução e inclui a linha original do arquivo. Linhas vazias e comentários iniciados por `#` após espaços iniciais são ignorados. `parse_script()` valida tudo antes de devolver uma tupla, sem executar parcialmente o roteiro. A CLI executará `show` e `stats`; o `Player` visual os ignorará na contagem de passos. Cada `alloc` fornece seu algoritmo. `Session` continua planejada para despachar sem histórico.
+`commands.py` interpreta uma linha ou um roteiro inteiro e devolve `Command` imutáveis com espécie, argumentos tipados, texto original e linha. O parser aceita apenas inteiros decimais escritos sem separadores; sinal é aceito, e limites como tamanho positivo pertencem ao simulador. `CommandSyntaxError` distingue erro de forma de erro de execução e inclui a linha original do arquivo. Linhas vazias e comentários iniciados por `#` após espaços iniciais são ignorados. `parse_script()` valida tudo antes de devolver uma tupla, sem executar parcialmente o roteiro. `Session` mantém apenas a referência ao simulador e encaminha todas as operações sem recalcular alocação ou compactação. `SessionResult` retém a operação, o snapshot e as estatísticas quando consultadas; falhas de domínio preservam estado, ID e ponteiro. A CLI executará `show` e `stats`; o `Player` visual os ignorará na contagem de passos. Cada `alloc` fornece seu algoritmo.
 
 `Player`, exclusivo do modo visual, guarda `MemoryState` imutáveis e `OperationResult`. Ao voltar, restaura o estado anterior completo, não apenas o desenho; isso recupera o próximo ID e o ponteiro. Avançar novamente pode reutilizar o resultado já calculado. `Tk.after` controla a reprodução no próprio laço da interface; não serão necessárias threads. O intervalo é lido com `float(texto.replace(',', '.'))`, aceitando `0,5` e `0.5`; valores não finitos ou menores/iguais a zero são rejeitados. Após converter para milissegundos, o agendamento usa no mínimo 1 ms.
 
