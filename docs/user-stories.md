@@ -276,6 +276,8 @@ Objetivo: entregar um modo de uso completo no terminal, sem instalação obrigat
 
 ### US-14 — Executar uma sessão interativa após o clone
 
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` executa `python -m memory_simulator cli` em subprocesso com o exemplo oficial, verifica `--help`, falha de alocação literal, `defrag`, continuidade após erro, interrupção e nova sessão vazia em `tests/test_cli.py`. A CLI não importa Tkinter.
+
 **História e descrição:** como avaliador, quero abrir a CLI diretamente da raiz do projeto para testar os comandos sem preparar um pacote instalado.
 
 **Dependências:** US-12 e US-13; E1/E2 completos para aceite final.

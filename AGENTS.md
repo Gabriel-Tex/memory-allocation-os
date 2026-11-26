@@ -1,6 +1,6 @@
 # Instruções para desenvolvimento neste repositório
 
-Estado atual: US-01 a US-13 implementadas: núcleo, parser, `Session` e mapa textual em `text_view.py`; `cli.show()` consulta e imprime mapa e estatísticas. O laço da CLI, a execução de roteiros, `Player` e interface visual seguem `docs/user-stories.md`. Execute `python -m unittest discover -s tests -v` para verificar a etapa.
+Estado atual: US-01 a US-14 implementadas: núcleo, parser, `Session`, mapa textual e CLI interativa via `python -m memory_simulator cli`. A execução de roteiros por arquivo, `Player` e interface visual seguem `docs/user-stories.md`. Execute `python -m unittest discover -s tests -v` para verificar a etapa.
 
 ## Contexto e ordem das fontes
 

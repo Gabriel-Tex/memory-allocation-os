@@ -4,7 +4,15 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-O núcleo, o parser e o despacho estão disponíveis nas US-01 a US-12. A US-13 acrescenta o mapa textual e as estatísticas formatadas, incluindo `show(session)` em `memory_simulator/cli.py`. O laço interativo, a execução de roteiros e a simulação visual ainda estão planejados. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+US-01 a US-14 entregam o núcleo, o parser, o despacho, o mapa textual e a CLI interativa. A execução de roteiros por arquivo e a simulação visual ainda estão planejadas. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+
+Da raiz do repositório, sem instalação:
+
+```sh
+python -m memory_simulator cli
+```
+
+Digite `init 64`, `alloc 10 first`, `alloc 8 first`, `freeid 2`, `alloc 6 best`, `show` e `stats` para reproduzir o primeiro exemplo do enunciado. Também estão disponíveis `freeaddr ENDERECO` e `defrag init|end|opt`. Cada `alloc` recebe um dos algoritmos `first`, `best`, `worst` ou `next`. `Ctrl+D` ou `Ctrl+C` encerra a sessão; `python -m memory_simulator --help` mostra os modos disponíveis. O modo textual não exige Tkinter.
 
 Exemplo da API disponível nesta etapa, executado na raiz do repositório:
 
