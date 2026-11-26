@@ -107,6 +107,8 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 
 ### US-05 — Escolher Best Fit e Worst Fit
 
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` compara as três escolhas partindo de buracos `@0 +10B`, `@20 +6B` e `@40 +14B`, verifica desempate pelo menor endereço, rastreio completo, IDs e ponteiro após sucesso e snapshot preservado em falha em `tests/test_allocation.py`.
+
 **História e descrição:** como estudante, quero alternar os critérios de encaixe para comparar quais buracos cada algoritmo utiliza.
 
 **Dependências:** US-02 e US-03.

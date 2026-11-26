@@ -2,7 +2,7 @@
 
 from typing import Optional
 
-from .allocation import select_first_fit
+from .allocation import select_hole
 from .model import Block, FitAlg, MemoryState, OperationResult
 
 
@@ -29,17 +29,17 @@ class MemorySimulator:
         return OperationResult(True, "Memória inicializada com {} bytes".format(size))
 
     def alloc(self, size: int, algorithm: FitAlg) -> OperationResult:
-        """Aloca no início do primeiro buraco suficiente, com ID sequencial."""
+        """Aloca por First, Best ou Worst Fit sem duplicar a transição de blocos."""
 
         state = self._state
         if state is None:
             return OperationResult(False, "Erro: inicialize a memória com init antes de alocar")
         if type(size) is not int or size <= 0:
             return OperationResult(False, "Erro: o tamanho da alocação deve ser um inteiro positivo")
-        if algorithm is not FitAlg.FIRST:
+        if algorithm not in (FitAlg.FIRST, FitAlg.BEST, FitAlg.WORST):
             return OperationResult(False, "Erro: algoritmo ainda não implementado ou inválido")
 
-        chosen, examined = select_first_fit(state.blocks, size)
+        chosen, examined = select_hole(state.blocks, size, algorithm)
         if chosen is None:
             holes = tuple(block for block in state.blocks if block.id is None)
             free_total = sum(block.size for block in holes)

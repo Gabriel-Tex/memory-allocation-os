@@ -1,6 +1,6 @@
 # Instruções para desenvolvimento neste repositório
 
-Estado atual: US-01 a US-04 implementadas em `memory_simulator/model.py`, `simulator.py` e `allocation.py`; o núcleo expõe snapshots imutáveis, `init`, First Fit, `free_id` e `free_addr` com coalescência. Execute `python -m unittest discover -s tests -v` para verificar a etapa. As operações e interfaces restantes seguem `docs/user-stories.md`.
+Estado atual: US-01 a US-05 implementadas em `memory_simulator/model.py`, `simulator.py` e `allocation.py`; o núcleo expõe snapshots imutáveis, `init`, First/Best/Worst Fit, `free_id` e `free_addr` com coalescência. Execute `python -m unittest discover -s tests -v` para verificar a etapa. As operações e interfaces restantes seguem `docs/user-stories.md`.
 
 ## Contexto e ordem das fontes
 
