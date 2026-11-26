@@ -164,6 +164,8 @@ Objetivo: recuperar espaço contíguo, preservando identidade e ordem dos blocos
 
 ### US-08 — Compactar deixando espaço livre no fim
 
+**Estado:** concluída na API do núcleo. **Evidência:** `python -m unittest discover -s tests -v` verifica o exemplo oficial de 64 bytes, movimentos, custo, buraco final, endereço atual para `free_addr`, memória vazia/cheia/já compactada, reset do ponteiro e erro sem mutação em `tests/test_compaction.py`.
+
 **História e descrição:** como estudante, quero executar `defrag end` para reunir os buracos após os blocos ocupados.
 
 **Dependências:** US-01 a US-03.

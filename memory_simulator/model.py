@@ -14,6 +14,12 @@ class FitAlg(Enum):
     NEXT = "next"
 
 
+class DefragOption(Enum):
+    """Posições disponíveis para o espaço livre após a compactação."""
+
+    END = "end"
+
+
 @dataclass(frozen=True)
 class Block:
     """Intervalo [start, end) livre (id=None) ou ocupado por uma alocação."""
@@ -87,6 +93,14 @@ class Statistics:
 
 
 @dataclass(frozen=True)
+class BlockMovement:
+    """Bloco ocupado antes e depois da compactação, com o mesmo ID e tamanho."""
+
+    origin: Block
+    destination: Block
+
+
+@dataclass(frozen=True)
 class OperationResult:
     """Resultado de uma transição, com dados para apresentar o passo sem recalculá-lo."""
 
@@ -97,3 +111,7 @@ class OperationResult:
     examined_holes: Tuple[Block, ...] = ()
     merged_holes: Tuple[Block, ...] = ()
     final_hole: Optional[Block] = None
+    movements: Tuple[BlockMovement, ...] = ()
+    moved_blocks: int = 0
+    moved_bytes: int = 0
+    cut: Optional[int] = None

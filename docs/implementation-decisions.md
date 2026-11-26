@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 a US-07 implementaram o modelo imutável, a inicialização, os quatro algoritmos Fit, liberação por ID ou endereço e estatísticas; as demais operações seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
+Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 a US-08 implementaram o modelo imutável, a inicialização, os quatro algoritmos Fit, liberação por ID ou endereço, estatísticas e `defrag end`; os demais modos e operações seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
 
 As entregas estão divididas em 24 histórias e sete épicos em `docs/user-stories.md`. Use os critérios de aceite de cada história para confirmar as decisões descritas aqui e a matriz final para conferir a cobertura do enunciado. Essa divisão organiza a implementação sem adicionar camadas ao simulador.
 
@@ -65,7 +65,7 @@ Quando nenhum buraco comporta o pedido, o simulador calcula livre total e maior 
 
 ### Compactação
 
-`compaction.py` planeja posições antes de alterar o estado. `init` cola os blocos ocupados ao fim; `end`, ao início. `opt` avalia todos os cortes `k` entre zero e o número de blocos ocupados: os primeiros `k` vão para o início, os demais para o fim. O custo é a **soma dos tamanhos dos blocos cujo endereço inicial mudou**, não a distância percorrida. O corte de menor custo vence; em empate, vence o maior `k`. A ordem e os IDs não mudam. O resultado lista movimentos `origem → destino`, quantidade de blocos movidos e bytes deslocados. O estado final contém no máximo um buraco, desde que haja bytes livres, e o ponteiro volta a zero.
+`compaction.py` implementa o cálculo de destinos para um corte `k`: os primeiros `k` ocupados ficam colados ao início, os restantes ao fim, com um único buraco entre eles quando há bytes livres. US-08 usa `k=n` para `defrag end`; `init` e `opt` ainda serão integrados. `BlockMovement` registra bloco de origem e destino somente quando o endereço inicial mudou. O custo soma os tamanhos desses blocos, não as distâncias. O resultado lista os movimentos, a quantidade, os bytes e o corte. A transição preserva ordem, IDs e próximo ID, e zera o ponteiro, inclusive sem movimentos. Para `opt`, permanece planejada a comparação de todos os cortes com desempate pelo maior `k`.
 
 ## Comandos, visualização e reversão
 

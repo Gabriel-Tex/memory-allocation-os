@@ -3,7 +3,8 @@
 from typing import Optional
 
 from .allocation import select_hole
-from .model import Block, FitAlg, MemoryState, OperationResult, Statistics
+from .compaction import layout_for_cut
+from .model import Block, DefragOption, FitAlg, MemoryState, OperationResult, Statistics
 
 
 class MemorySimulator:
@@ -143,4 +144,30 @@ class MemorySimulator:
             hole_count=len(holes),
             largest_hole=max((hole.size for hole in holes), default=0),
             usage_percent=100 * occupied / state.total_size,
+        )
+
+    def defrag(self, option: DefragOption) -> OperationResult:
+        """Compacta os ocupados conforme a opção e informa os blocos deslocados."""
+
+        state = self._state
+        if state is None:
+            return OperationResult(False, "Erro: inicialize a memória com init antes de compactar")
+        if not isinstance(option, DefragOption):
+            return OperationResult(False, "Erro: opção de compactação inválida")
+
+        occupied_count = sum(block.id is not None for block in state.blocks)
+        cut = occupied_count
+        blocks, movements = layout_for_cut(state, cut)
+        # A construção valida a cobertura e a coalescência antes de publicar.
+        self._state = MemoryState(state.total_size, blocks, state.next_id, 0)
+        moved_bytes = sum(movement.origin.size for movement in movements)
+        return OperationResult(
+            True,
+            "Compactação {}: {} blocos movidos, {} bytes deslocados".format(
+                option.value, len(movements), moved_bytes
+            ),
+            movements=movements,
+            moved_blocks=len(movements),
+            moved_bytes=moved_bytes,
+            cut=cut,
         )
