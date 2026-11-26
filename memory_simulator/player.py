@@ -1,6 +1,7 @@
 """Execução passo a passo de roteiros sem dependência da interface gráfica."""
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Optional, Sequence, Tuple
 
 from .commands import Command, CommandKind, parse_script
@@ -99,3 +100,35 @@ class Player:
         self.step_index -= 1
         self._session.simulator.restore(self._records[self.step_index].before)
         return self.current_result
+
+    def restart(self) -> None:
+        """Volta ao passo zero e descarta os resultados da execução anterior."""
+
+        # Reiniciar não executa o primeiro init: a ausência de memória também
+        # faz parte do estado observável do passo zero.
+        self._session.simulator.restore(None)
+        self._records.clear()
+        self.step_index = 0
+
+    def load_script(self, text: str) -> None:
+        """Substitui o roteiro apenas depois de validá-lo por inteiro."""
+
+        parsed = parse_script(text)
+        commands = tuple(
+            command for command in parsed
+            if command.kind not in (CommandKind.SHOW, CommandKind.STATS)
+        )
+        self.commands = commands
+        self.restart()
+
+    def load_file(self, path: Optional[Path]) -> bool:
+        """Carrega UTF-8; ``None`` indica seleção cancelada sem mudança.
+
+        Erros de leitura, decodificação e sintaxe são propagados para a futura
+        interface exibir o motivo. Nenhum deles substitui o roteiro atual.
+        """
+
+        if path is None:
+            return False
+        self.load_script(path.read_text(encoding="utf-8"))
+        return True

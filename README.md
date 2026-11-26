@@ -4,7 +4,7 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-US-01 a US-17 entregam o núcleo, a CLI e um `Player` que avança e volta restaurando o estado completo. Reiniciar, trocar roteiro e a interface gráfica ainda estão planejados. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+US-01 a US-18 entregam o núcleo, a CLI e um `Player` que avança, volta, reinicia e troca roteiros sem depender de Tkinter. A janela visual ainda está planejada. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 Da raiz do repositório, sem instalação:
 
@@ -74,6 +74,9 @@ while player.advance() is not None:
     print(player.status_text, player.current_result.message)
 player.back()
 print(player.status_text, player.state)
+player.restart()  # passo zero, sem memória inicializada
 ```
+
+Para substituir o roteiro no `Player`, use `player.load_file(Path("examples/primeiro-exemplo.cmd"))` depois de importar `Path` de `pathlib`. Passar `None` representa seleção cancelada; erro de leitura ou sintaxe deixa o roteiro e o passo atuais intactos.
 
 O desenvolvimento está organizado em [24 histórias de usuário e sete épicos](docs/user-stories.md), com ordem de implementação, dependências e critérios de aceite. O backlog registra o progresso e as evidências.

@@ -349,6 +349,8 @@ Objetivo: fornecer navegação reversível sem acoplar o histórico a Tkinter ou
 
 ### US-18 — Reiniciar ou substituir o roteiro
 
+**Estado:** concluída na API do reprodutor. **Evidência:** `python -m unittest discover -s tests -v` verifica passo zero sem memória após reinício, repetição exata de IDs/ponteiro e resultados, troca válida sem resíduos, seleção cancelada e erros de leitura, UTF-8 e sintaxe que preservam comandos, histórico e estado em `tests/test_player.py`.
+
 **História e descrição:** como estudante, quero reiniciar um experimento ou escolher outro roteiro sem carregar resultados da execução anterior.
 
 **Dependências:** US-17.

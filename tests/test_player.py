@@ -1,6 +1,8 @@
 """Navegação reversível pelos comandos executáveis de um roteiro visual."""
 
 import unittest
+import tempfile
+from pathlib import Path
 
 from memory_simulator import Block, MemoryState, Player
 from memory_simulator.commands import CommandKind, CommandSyntaxError
@@ -110,6 +112,82 @@ class PlayerBackTests(unittest.TestCase):
         self.assertIsNone(player.state)
         self.assertIs(player.advance(), failed)
         self.assertEqual(player.advance().command.kind, CommandKind.INIT)
+
+
+class PlayerRestartTests(unittest.TestCase):
+    def test_restart_clears_history_and_repeats_ids_cursor_and_results(self) -> None:
+        player = Player.from_script(
+            "init 16\nalloc 8 next\nalloc 8 next\nfreeid 1\n"
+            "alloc 4 next\n"
+        )
+        first_results = []
+        first_states = []
+        while player.step_index < player.total_steps:
+            first_results.append(player.advance())
+            first_states.append(player.state)
+        self.assertEqual(player.state.next_id, 4)
+        self.assertEqual(player.state.next_fit_cursor, 4)
+
+        player.restart()
+        self.assertEqual(player.step_index, 0)
+        self.assertIsNone(player.state)
+        self.assertIsNone(player.statistics)
+        self.assertIsNone(player.current_result)
+        self.assertIsNone(player.current_command)
+        self.assertEqual(player.status_text, "Passo 0 de 5")
+        self.assertIsNone(player.back())
+
+        for previous_result, previous_state in zip(first_results, first_states):
+            new_result = player.advance()
+            self.assertEqual(new_result, previous_result)
+            self.assertIsNot(new_result, previous_result)
+            self.assertEqual(player.state, previous_state)
+        self.assertEqual(player.state.next_id, 4)
+        self.assertEqual(player.state.next_fit_cursor, 4)
+
+    def test_valid_replacement_discards_commands_results_and_state(self) -> None:
+        player = Player.from_script("init 16\nalloc 8 first\n")
+        player.advance()
+        player.advance()
+        old_command = player.current_command
+        player.load_script("# novo\ninit 6\nshow\nalloc 2 next\n")
+        self.assertEqual(player.total_steps, 2)
+        self.assertEqual(player.step_index, 0)
+        self.assertIsNone(player.state)
+        self.assertIsNone(player.current_result)
+        self.assertEqual(player.advance().command.line_number, 2)
+        self.assertNotEqual(player.current_command, old_command)
+        self.assertEqual(player.advance().operation.affected_block, Block(0, 2, 1))
+        self.assertEqual(player.state.total_size, 6)
+
+    def test_cancel_or_invalid_file_keeps_current_roteiro_and_history(self) -> None:
+        player = Player.from_script("init 8\nalloc 4 next\n")
+        player.advance()
+        previous = player.advance()
+        before = (player.commands, player.step_index, player.state, player.current_result)
+        self.assertFalse(player.load_file(None))
+        with self.assertRaises(CommandSyntaxError):
+            player.load_script("init 8\nalloc 2 inválido\n")
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "missing.cmd"
+            with self.assertRaises(OSError):
+                player.load_file(missing)
+            invalid = Path(directory) / "invalid.cmd"
+            invalid.write_bytes(b"\xff")
+            with self.assertRaises(UnicodeError):
+                player.load_file(invalid)
+            invalid.write_text("init 10\nalloc 2 inválido\n", encoding="utf-8")
+            with self.assertRaises(CommandSyntaxError):
+                player.load_file(invalid)
+            valid = Path(directory) / "valid.cmd"
+            valid.write_text("# novo\ninit 10\nstats\n", encoding="utf-8")
+            self.assertEqual((player.commands, player.step_index, player.state, player.current_result), before)
+            self.assertTrue(player.load_file(valid))
+        self.assertEqual(player.total_steps, 1)
+        self.assertIsNone(player.state)
+        self.assertIsNone(player.current_result)
+        self.assertEqual(player.advance().command.source, "init 10")
+        self.assertIsNot(player.current_result, previous)
 
 
 if __name__ == "__main__":
