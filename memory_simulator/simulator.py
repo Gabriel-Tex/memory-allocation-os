@@ -19,6 +19,17 @@ class MemorySimulator:
 
         return self._state
 
+    def restore(self, snapshot: Optional[MemoryState]) -> None:
+        """Restaura um snapshot validado para a navegação do ``Player``.
+
+        O estado imutável já contém blocos, tamanho, próximo ID e ponteiro;
+        restaurá-lo inteiro impede que esses campos divirjam ao voltar.
+        """
+
+        if snapshot is not None and not isinstance(snapshot, MemoryState):
+            raise TypeError("snapshot deve ser MemoryState ou None")
+        self._state = snapshot
+
     def init(self, size: int) -> OperationResult:
         """Cria ou reinicia a memória, o contador de IDs e o ponteiro Next Fit."""
 

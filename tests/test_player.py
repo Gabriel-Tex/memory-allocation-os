@@ -62,5 +62,55 @@ class PlayerAdvanceTests(unittest.TestCase):
             Player.from_script("init 8\nalloc 2 first\nalloc 1 inválido\n")
 
 
+class PlayerBackTests(unittest.TestCase):
+    def test_back_restores_every_field_across_coalescence_failure_defrag_and_init(self) -> None:
+        player = Player.from_script(
+            "init 24\nalloc 8 first\nalloc 8 first\nalloc 8 first\n"
+            "freeid 1\nfreeid 2\nalloc 17 next\ndefrag end\ninit 12\nalloc 4 next\n"
+        )
+        states = [player.state]
+        results = []
+        for _ in range(player.total_steps):
+            results.append(player.advance())
+            states.append(player.state)
+        self.assertEqual(states[4].next_id, 4)
+        self.assertEqual(states[4].next_fit_cursor, 24)
+        self.assertEqual(states[6].blocks, (Block(0, 16), Block(16, 8, 3)))
+        self.assertFalse(results[6].success)
+        self.assertIs(states[7], states[6])
+        self.assertEqual(states[8], MemoryState(24, (Block(0, 8, 3), Block(8, 16)), 4, 0))
+        self.assertEqual(states[9], MemoryState(12, (Block(0, 12),), 1, 0))
+        self.assertEqual(states[10].next_id, 2)
+        self.assertEqual(states[10].next_fit_cursor, 4)
+
+        for expected_index in range(player.total_steps - 1, -1, -1):
+            returned = player.back()
+            self.assertEqual(player.step_index, expected_index)
+            self.assertIs(player.state, states[expected_index])
+            self.assertIs(player.current_result, results[expected_index - 1] if expected_index else None)
+            self.assertIs(returned, player.current_result)
+        self.assertIsNone(player.state)
+        self.assertIsNone(player.current_command)
+        self.assertIsNone(player.back())
+        self.assertEqual(player.step_index, 0)
+
+        # O avanço repetido recupera exatamente o resultado e o snapshot
+        # registrados, inclusive o ID após o segundo init e movimentos.
+        for index, original in enumerate(results, 1):
+            self.assertIs(player.advance(), original)
+            self.assertIs(player.state, states[index])
+        self.assertEqual(results[7].operation.moved_bytes, 8)
+
+    def test_back_from_first_step_and_failed_pre_init_step(self) -> None:
+        player = Player.from_script("alloc 1 first\ninit 8\n")
+        failed = player.advance()
+        self.assertFalse(failed.success)
+        self.assertIsNone(player.state)
+        self.assertIsNone(player.back())
+        self.assertIsNone(player.state)
+        self.assertIs(player.advance(), failed)
+        self.assertEqual(player.advance().command.kind, CommandKind.INIT)
+
+
 if __name__ == "__main__":
     unittest.main()

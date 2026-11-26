@@ -74,12 +74,28 @@ class Player:
         return "Passo {} de {}".format(self.step_index, self.total_steps)
 
     def advance(self) -> Optional[SessionResult]:
-        """Executa exatamente o próximo comando, inclusive se ele falhar."""
+        """Executa o próximo comando ou reutiliza o resultado após uma volta."""
 
         if self.step_index >= self.total_steps:
             return None
+        if self.step_index < len(self._records):
+            # O registro guarda o estado inteiro, inclusive próximo ID e
+            # ponteiro. Reexecutar aqui poderia produzir outro rastreio.
+            record = self._records[self.step_index]
+            self._session.simulator.restore(record.after)
+            self.step_index += 1
+            return record.result
         before = self.state
         result = self._session.execute(self.commands[self.step_index])
         self._records.append(StepRecord(before, self.state, result))
         self.step_index += 1
         return result
+
+    def back(self) -> Optional[SessionResult]:
+        """Desfaz um passo e devolve a anotação do novo passo atual."""
+
+        if self.step_index == 0:
+            return None
+        self.step_index -= 1
+        self._session.simulator.restore(self._records[self.step_index].before)
+        return self.current_result

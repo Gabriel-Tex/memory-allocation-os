@@ -332,6 +332,8 @@ Objetivo: fornecer navegação reversível sem acoplar o histórico a Tkinter ou
 
 ### US-17 — Voltar com restauração exata
 
+**Estado:** concluída na API do reprodutor. **Evidência:** `python -m unittest discover -s tests -v` verifica volta passo a passo por alocação, coalescência, falha, `defrag` e segundo `init`, incluindo identidade dos snapshots, próximo ID, ponteiro, comando e resultado atual; o avanço repetido reutiliza o mesmo resultado/rastreio em `tests/test_player.py`.
+
 **História e descrição:** como estudante, quero desfazer o último passo para revisar uma decisão sem perder a sequência de IDs ou a posição do ponteiro.
 
 **Dependências:** US-16.
