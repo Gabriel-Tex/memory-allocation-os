@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: US-01 a US-09 implementam o modelo, alocação, liberação, estatísticas e `defrag end/init`. O modo `opt` e as interfaces continuam planejados.
+Estado: US-01 a US-10 implementam o modelo, alocação, liberação, estatísticas e os três modos de `defrag`. Parser, CLI e interface visual continuam planejados.
 
 ## 1. Objetivo e limites
 
@@ -44,7 +44,7 @@ Planeja-se Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para esta
 - Em todo estado válido: tamanhos são positivos; blocos não se sobrepõem nem deixam lacunas fora dos blocos livres; dois blocos livres nunca são adjacentes; IDs ativos são únicos; `next_id` é maior que qualquer ID ativo; `0 <= next_fit_cursor <= total_size`. O valor `total_size` é possível quando a última alocação termina no fim da memória: a próxima busca dá a volta para zero.
 - Uma operação bem-sucedida constrói um novo `MemoryState`. Falhas retornam um erro estruturado e preservam exatamente o estado anterior. As telas recebem estados somente para leitura.
 
-`OperationResult` já carrega sucesso, mensagem, bloco afetado, buraco escolhido, buracos examinados, vizinhos livres absorvidos na liberação e buraco final. Best e Worst Fit registram todos os buracos examinados, pois a escolha requer comparar todos eles. Next Fit registra a ordem circular até encontrar espaço ou esgotar os buracos. As etapas seguintes acrescentarão movimentos do defrag e métricas de bytes/blocos movidos. Esses dados permitem destacar o passo atual sem tentar reconstruir a operação comparando desenhos.
+`OperationResult` carrega sucesso, mensagem, bloco afetado, buraco escolhido, buracos examinados, vizinhos livres absorvidos na liberação, buraco final e, para `defrag`, movimentos, quantidade, bytes e corte. Best e Worst Fit registram todos os buracos examinados, pois a escolha requer comparar todos eles. Next Fit registra a ordem circular até encontrar espaço ou esgotar os buracos. Esses dados permitem destacar o passo atual sem tentar reconstruir a operação comparando desenhos.
 
 ## 3. Contratos do simulador
 
@@ -55,7 +55,7 @@ Planeja-se Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para esta
 | `free_id(id)` / `free_addr(endereço)` | Localizam apenas bloco alocado existente; `free_addr` exige seu endereço **inicial**. Liberam e unem buracos adjacentes. Não alteram o ponteiro Next Fit. Erro não altera o estado. |
 | `show()` | `MemorySimulator.show()` fornece uma visão somente para leitura. `cli.py` expõe `show()` para formatar e exibir o mapa em duas linhas (`#`/`.` e IDs), deixando explícito o método pedido no enunciado. |
 | `stats()` | Implementado: devolve `Statistics` imutável com total, ocupado, livre, quantidade de buracos, maior buraco livre e uso efetivo percentual. Antes de `init`, levanta `ValueError` sem alterar o estado. |
-| `defrag(opção)` | `END` e `INIT` estão implementados: preservam ordem, tamanhos e IDs, deixam no máximo um buraco ao fim ou início e informam movimentos e custo; redefinem o ponteiro para 0 mesmo sem movimento. `OPT` está planejado. |
+| `defrag(opção)` | Os modos `END`, `INIT` e `OPT` estão implementados: preservam ordem, tamanhos e IDs, deixam no máximo um buraco e informam movimentos, custo e corte; redefinem o ponteiro para 0 mesmo sem movimento. |
 
 ### Escolha dos buracos
 
@@ -72,7 +72,7 @@ Se nenhum buraco comportar o pedido, o resultado deve permitir à CLI exibir exa
 - `end`: todos os blocos ocupados ficam colados ao início; o espaço livre fica no fim.
 - `opt`: para `n` blocos ocupados, avalia cada corte `k` de `0` a `n`. Os `k` primeiros ficam colados ao início e os demais ao fim. O custo é a soma dos tamanhos **somente dos blocos cujo endereço inicial muda**. Escolhe o menor custo; no empate, o maior `k`. Isso reproduz o exemplo do enunciado em que `k=2` vence `k=1` com o mesmo custo.
 
-`compaction.py` calcula destinos e movimentos para os cortes que colocam todos os ocupados à esquerda (`END`) ou à direita (`INIT`); o simulador valida o novo estado antes de publicá-lo. Memória vazia ou cheia não cria bloco de tamanho zero. A escolha do corte para `OPT` segue planejada.
+`compaction.py` calcula destinos e movimentos para qualquer corte entre zero e o número de blocos ocupados. `END` usa o último corte, `INIT` usa zero e `OPT` compara todos os cortes pelo custo de bytes movimentados, desempatando pelo maior corte. O simulador valida o novo estado antes de publicá-lo. Memória vazia ou cheia não cria bloco de tamanho zero.
 
 ### Estatísticas e apresentação textual
 
@@ -96,7 +96,7 @@ O resultado da operação destacará o bloco alocado/liberado, buraco escolhido 
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `compaction.py`, `simulator.py`, `__init__.py`, `tests/test_simulator.py`, `tests/test_allocation.py` e `tests/test_compaction.py` já existem para US-01 a US-09; os outros módulos de código permanecem planejados.
+Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `compaction.py`, `simulator.py`, `__init__.py`, `tests/test_simulator.py`, `tests/test_allocation.py` e `tests/test_compaction.py` já existem para US-01 a US-10; os outros módulos de código permanecem planejados.
 
 | Arquivo | Função |
 | --- | --- |

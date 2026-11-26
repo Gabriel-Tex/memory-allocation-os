@@ -90,7 +90,7 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 
 ### US-04 — Liberar pelo endereço inicial
 
-**Estado:** concluída para a API atual. **Evidência:** `python -m unittest discover -s tests -v` compara estado e `OperationResult` de `free_addr` e `free_id`, verifica coalescência e rejeita endereço interno, livre, negativo, fora do limite e anterior a `init` em `tests/test_simulator.py`. O cenário de endereços após compactação será integrado com E2.
+**Estado:** concluída na API do núcleo. **Evidência:** `python -m unittest discover -s tests -v` compara estado e `OperationResult` de `free_addr` e `free_id`, verifica coalescência e rejeita endereço interno, livre, negativo, fora do limite e anterior a `init` em `tests/test_simulator.py`. `tests/test_compaction.py` confirma a liberação pelo endereço atual após `defrag` e rejeita o endereço antigo.
 
 **História e descrição:** como estudante, quero liberar um bloco pelo endereço mostrado no mapa para relacionar a posição física à operação de liberação.
 
@@ -103,7 +103,7 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 - `free_addr` aceita apenas o endereço inicial de um bloco ocupado e produz a mesma mudança de `free_id` para esse bloco.
 - Endereço interno, negativo, fora da memória, início de buraco livre ou fim exclusivo da memória retorna erro sem alteração do estado.
 - Após compactação, a operação considera o endereço atual do bloco; um endereço antigo só é válido se for início de um bloco atualmente ocupado.
-- A liberação por endereço preserva contador e ponteiro e registra fusões como a liberação por ID. O cenário após compactação é integrado quando E2 estiver pronto.
+- A liberação por endereço preserva contador e ponteiro e registra fusões como a liberação por ID.
 
 ### US-05 — Escolher Best Fit e Worst Fit
 
@@ -124,7 +124,7 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 
 ### US-06 — Alocar com Next Fit
 
-**Estado:** concluída para a API atual. **Evidência:** `python -m unittest discover -s tests -v` reproduz o roteiro oficial de 32 bytes, verifica ordem circular, ponteiro dentro do buraco e no fim da memória, falha sem mutação e reinicialização de ID/ponteiro em `tests/test_allocation.py`. O reset por `defrag` será integrado com E2.
+**Estado:** concluída na API do núcleo. **Evidência:** `python -m unittest discover -s tests -v` reproduz o roteiro oficial de 32 bytes, verifica ordem circular, ponteiro dentro do buraco e no fim da memória, falha sem mutação e reinicialização de ID/ponteiro em `tests/test_allocation.py`. `tests/test_compaction.py` confirma o reset do ponteiro após `defrag` e a alocação Next Fit subsequente.
 
 **História e descrição:** como estudante, quero continuar a busca a partir do ponteiro para entender a diferença entre Next Fit e First Fit.
 
@@ -138,7 +138,7 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 - O buraco que contém o ponteiro é examinado inteiro, e a alocação ocorre no início dele, mesmo quando esse início antecede o ponteiro.
 - Ponteiro no fim exclusivo da memória provoca retorno ao início. Cada buraco é examinado no máximo uma vez; falta de espaço encerra a busca.
 - Alocações bem-sucedidas por qualquer estratégia atualizam o ponteiro para o fim do novo bloco; liberações e falhas o preservam. `init` e `defrag` o zeram.
-- O rastreio expõe a ordem circular examinada. O cenário de reset por `defrag` é integrado com E2.
+- O rastreio expõe a ordem circular examinada.
 
 ### US-07 — Consultar uso e fragmentação externa
 
@@ -196,6 +196,8 @@ Objetivo: recuperar espaço contíguo, preservando identidade e ordem dos blocos
 - Casos vazio, cheio ou sem deslocamento seguem as mesmas regras de contagem de US-08.
 
 ### US-10 — Compactar com menor custo de movimentação
+
+**Estado:** concluída na API do núcleo. **Evidência:** `python -m unittest discover -s tests -v` verifica o empate oficial com `k=2` e custo 6, corte intermediário com buraco preservado e custo zero, memória vazia/cheia, relatório de movimentos, IDs e reset do ponteiro em `tests/test_compaction.py`.
 
 **História e descrição:** como estudante, quero executar `defrag opt` para obter um único buraco com o menor volume de bytes movidos.
 

@@ -4,7 +4,7 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-O núcleo está sendo implementado por histórias. US-01 a US-09 fornecem `MemorySimulator.init()`, `alloc()` com First, Best, Worst e Next Fit, `free_id()` e `free_addr()` com coalescência, `stats()` e `defrag()` nos modos `END` e `INIT`, além de blocos e snapshots imutáveis. A compactação informa movimentos e bytes deslocados. O modo `OPT`, CLI, parser e simulação visual ainda estão planejados. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+O núcleo está sendo implementado por histórias. US-01 a US-10 fornecem `MemorySimulator.init()`, `alloc()` com First, Best, Worst e Next Fit, `free_id()` e `free_addr()` com coalescência, `stats()` e `defrag()` nos modos `END`, `INIT` e `OPT`, além de blocos e snapshots imutáveis. A compactação informa movimentos, bytes deslocados e o corte escolhido; `OPT` minimiza os bytes movimentados. CLI, parser e simulação visual ainda estão planejados. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 Exemplo da API disponível nesta etapa, executado na raiz do repositório:
 
@@ -17,6 +17,7 @@ print(result.message)
 print(simulator.alloc(8, FitAlg.NEXT).message)
 print(simulator.free_addr(0).message)
 print(simulator.defrag(DefragOption.END).message)
+print(simulator.defrag(DefragOption.OPT).message)
 print(simulator.stats())
 print(simulator.state)
 ```

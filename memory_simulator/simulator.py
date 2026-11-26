@@ -156,15 +156,27 @@ class MemorySimulator:
             return OperationResult(False, "Erro: opção de compactação inválida")
 
         occupied_count = sum(block.id is not None for block in state.blocks)
-        cut = 0 if option is DefragOption.INIT else occupied_count
-        blocks, movements = layout_for_cut(state, cut)
+        if option is DefragOption.OPT:
+            best = None
+            for candidate_cut in range(occupied_count + 1):
+                candidate_blocks, candidate_movements = layout_for_cut(state, candidate_cut)
+                candidate_cost = sum(movement.origin.size for movement in candidate_movements)
+                # O enunciado desempata pelo maior k; só a mudança de início
+                # conta como movimento, independentemente da distância.
+                if best is None or (candidate_cost, -candidate_cut) < (best[0], -best[1]):
+                    best = (candidate_cost, candidate_cut, candidate_blocks, candidate_movements)
+            moved_bytes, cut, blocks, movements = best
+        else:
+            cut = 0 if option is DefragOption.INIT else occupied_count
+            blocks, movements = layout_for_cut(state, cut)
+            moved_bytes = sum(movement.origin.size for movement in movements)
         # A construção valida a cobertura e a coalescência antes de publicar.
         self._state = MemoryState(state.total_size, blocks, state.next_id, 0)
-        moved_bytes = sum(movement.origin.size for movement in movements)
+        suffix = " (k={})".format(cut) if option is DefragOption.OPT else ""
         return OperationResult(
             True,
-            "Compactação {}: {} blocos movidos, {} bytes deslocados".format(
-                option.value, len(movements), moved_bytes
+            "Compactação {}: {} blocos movidos, {} bytes deslocados{}".format(
+                option.value, len(movements), moved_bytes, suffix
             ),
             movements=movements,
             moved_blocks=len(movements),

@@ -68,6 +68,8 @@ class InitCompactionTests(unittest.TestCase):
         self.assertEqual(simulator.state, MemoryState(
             64, (Block(0, 48), Block(48, 10, 1), Block(58, 6, 3)), 4, 0
         ))
+        next_result = simulator.alloc(4, FitAlg.NEXT)
+        self.assertEqual(next_result.affected_block, Block(0, 4, 4))
 
     def test_empty_full_and_already_at_end(self) -> None:
         for sizes, expected in (
@@ -92,6 +94,46 @@ class InitCompactionTests(unittest.TestCase):
         result = simulator.defrag(DefragOption.INIT)
         self.assertEqual(result.movements, ())
         self.assertEqual(simulator.state, before)
+
+
+class OptCompactionTests(unittest.TestCase):
+    def test_official_tie_selects_larger_cut(self) -> None:
+        simulator = fragmented_example()
+        result = simulator.defrag(DefragOption.OPT)
+        self.assertEqual((result.cut, result.moved_blocks, result.moved_bytes), (2, 1, 6))
+        self.assertEqual(result.movements, (BlockMovement(Block(18, 6, 3), Block(10, 6, 3)),))
+        self.assertIn("k=2", result.message)
+        self.assertEqual(simulator.state, MemoryState(
+            64, (Block(0, 10, 1), Block(10, 6, 3), Block(16, 48)), 4, 0
+        ))
+
+    def test_middle_hole_can_win_with_no_movements(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(12)
+        for size in (2, 3, 2, 2, 3):
+            simulator.alloc(size, FitAlg.FIRST)
+        simulator.free_id(3)
+        # O único buraco já está entre os blocos 2 e 4: k=2 custa zero.
+        before = simulator.state
+        result = simulator.defrag(DefragOption.OPT)
+        self.assertEqual((result.cut, result.moved_blocks, result.moved_bytes), (2, 0, 0))
+        self.assertEqual(simulator.state.blocks, before.blocks)
+        self.assertEqual(simulator.state.next_id, before.next_id)
+        self.assertEqual(simulator.state.next_fit_cursor, 0)
+
+    def test_empty_full_and_next_fit_cursor_reset(self) -> None:
+        for sizes, expected_cut in (((), 0), ((12,), 1)):
+            with self.subTest(sizes=sizes):
+                simulator = MemorySimulator()
+                simulator.init(12)
+                for size in sizes:
+                    simulator.alloc(size, FitAlg.FIRST)
+                before = simulator.state
+                result = simulator.defrag(DefragOption.OPT)
+                self.assertEqual((result.cut, result.moved_blocks, result.moved_bytes), (expected_cut, 0, 0))
+                self.assertEqual(simulator.state.blocks, before.blocks)
+                self.assertEqual(simulator.state.next_id, before.next_id)
+                self.assertEqual(simulator.state.next_fit_cursor, 0)
 
 
 if __name__ == "__main__":

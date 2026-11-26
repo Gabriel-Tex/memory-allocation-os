@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 a US-09 implementaram o modelo imutável, a inicialização, os quatro algoritmos Fit, liberação por ID ou endereço, estatísticas e `defrag end/init`; o modo `opt` e as demais operações seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
+Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 a US-10 implementaram o modelo imutável, a inicialização, os quatro algoritmos Fit, liberação por ID ou endereço, estatísticas e os três modos de `defrag`; as interfaces e demais operações seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
 
 As entregas estão divididas em 24 histórias e sete épicos em `docs/user-stories.md`. Use os critérios de aceite de cada história para confirmar as decisões descritas aqui e a matriz final para conferir a cobertura do enunciado. Essa divisão organiza a implementação sem adicionar camadas ao simulador.
 
@@ -36,10 +36,10 @@ A tupla de blocos representa um vetor **lógico** da memória física. Não have
 | --- | --- |
 | `Block` | Descrever um intervalo livre ou ocupado e seus dados de controle. |
 | `MemoryState` | Congelar um estado completo, inclusive ID seguinte e ponteiro Next Fit; servir como snapshot para voltar. |
-| `FitAlg` e `DefragOption` | Limitar algoritmos e opções a valores válidos; previstos como `Enum` comum. |
+| `FitAlg` e `DefragOption` | Limitar algoritmos e opções a valores válidos com `Enum` comum. |
 | `Statistics` | Transportar total, ocupado, livre, quantidade de buracos, maior buraco e uso percentual sem texto de apresentação; implementado em US-07. |
 | `OperationResult` | Transportar sucesso/erro e informações do passo: bloco afetado, buraco escolhido, ordem de inspeção, coalescência, movimentos e custos. |
-| `MemorySimulator` | Expor `init`, `alloc`, `free_id`, `free_addr`, `show`, `stats` e `defrag`; aplicar alterações atômicas ao estado. |
+| `MemorySimulator` | Expor `init`, `alloc`, `free_id`, `free_addr`, `stats` e `defrag` com transições atômicas; `show` permanece planejado. |
 | `Session` | Despachar um comando para o simulador sem guardar histórico; usada pela CLI e pelo reprodutor visual. |
 | `Player` | Guardar estados, resultados e índice do roteiro visual para avançar, voltar e reiniciar. |
 | Parser de comandos | Converter texto em comandos tipados; validar sintaxe e reportar linha do roteiro. |
@@ -65,7 +65,7 @@ Quando nenhum buraco comporta o pedido, o simulador calcula livre total e maior 
 
 ### Compactação
 
-`compaction.py` implementa o cálculo de destinos para um corte `k`: os primeiros `k` ocupados ficam colados ao início, os restantes ao fim, com um único buraco entre eles quando há bytes livres. US-08 usa `k=n` para `defrag end`; US-09 usa `k=0` para `defrag init`. `BlockMovement` registra bloco de origem e destino somente quando o endereço inicial mudou. O custo soma os tamanhos desses blocos, não as distâncias. O resultado lista os movimentos, a quantidade, os bytes e o corte. A transição preserva ordem, IDs e próximo ID, e zera o ponteiro, inclusive sem movimentos. Para `opt`, permanece planejada a comparação de todos os cortes com desempate pelo maior `k`.
+`compaction.py` implementa o cálculo de destinos para um corte `k`: os primeiros `k` ocupados ficam colados ao início, os restantes ao fim, com um único buraco entre eles quando há bytes livres. US-08 usa `k=n` para `defrag end`; US-09 usa `k=0` para `defrag init`; US-10 avalia todos os cortes para `defrag opt`. `BlockMovement` registra bloco de origem e destino somente quando o endereço inicial mudou. O custo soma os tamanhos desses blocos, não as distâncias. `OPT` escolhe o menor custo e, em empate, o maior `k`. O resultado lista os movimentos, a quantidade, os bytes e o corte. A transição preserva ordem, IDs e próximo ID, e zera o ponteiro, inclusive sem movimentos.
 
 ## Comandos, visualização e reversão
 

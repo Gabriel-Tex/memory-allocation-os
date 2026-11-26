@@ -19,6 +19,7 @@ class DefragOption(Enum):
 
     END = "end"
     INIT = "init"
+    OPT = "opt"
 
 
 @dataclass(frozen=True)
