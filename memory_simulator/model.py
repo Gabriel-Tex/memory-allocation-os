@@ -75,6 +75,18 @@ class MemoryState:
 
 
 @dataclass(frozen=True)
+class Statistics:
+    """Métricas calculadas dos blocos, sem arredondamento de bytes ou percentual."""
+
+    total_size: int
+    occupied: int
+    free: int
+    hole_count: int
+    largest_hole: int
+    usage_percent: float
+
+
+@dataclass(frozen=True)
 class OperationResult:
     """Resultado de uma transição, com dados para apresentar o passo sem recalculá-lo."""
 

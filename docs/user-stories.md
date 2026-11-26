@@ -142,6 +142,8 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 
 ### US-07 — Consultar uso e fragmentação externa
 
+**Estado:** concluída na API do núcleo. **Evidência:** `python -m unittest discover -s tests -v` verifica memória livre e cheia, o exemplo de 64 bytes, o estado final de Next Fit (26 ocupados, 6 livres, dois buracos, maior buraco 4 e 81,25%), imutabilidade dos dados, consulta sem mutação e erro antes de `init` em `tests/test_simulator.py`.
+
 **História e descrição:** como estudante, quero consultar métricas de memória para avaliar o efeito de alocações e liberações.
 
 **Dependências:** US-01 a US-03.

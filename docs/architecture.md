@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: o modelo, a inicialização, First, Best, Worst e Next Fit e liberação por ID e endereço de US-01 a US-06 estão implementados. Os demais componentes descritos aqui continuam planejados.
+Estado: o modelo, a inicialização, First, Best, Worst e Next Fit e liberação por ID e endereço de US-01 a US-07 estão implementados; `stats()` também calcula métricas do estado atual. Os demais componentes descritos aqui continuam planejados.
 
 ## 1. Objetivo e limites
 
@@ -48,13 +48,13 @@ Planeja-se Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para esta
 
 ## 3. Contratos do simulador
 
-| Operação | Comportamento planejado |
+| Operação | Comportamento implementado ou planejado |
 | --- | --- |
 | `init(tamanho)` | Aceita inteiro positivo, cria um único bloco livre, redefine o próximo ID para 1 e o ponteiro Next Fit para 0. É exigido antes dos outros comandos; nova chamada reinicia a memória. |
 | `alloc(tamanho, algoritmo)` | Aceita inteiro positivo e `first`, `best`, `worst` ou `next`. Escolhe um buraco, aloca **no início dele**, deixa a sobra livre, emite ID sequencial e resultado com rastreio da busca. Toda alocação bem-sucedida atualiza o ponteiro Next Fit para o fim do novo bloco, mesmo quando usa outro algoritmo; falha não consome ID nem move ponteiro. |
 | `free_id(id)` / `free_addr(endereço)` | Localizam apenas bloco alocado existente; `free_addr` exige seu endereço **inicial**. Liberam e unem buracos adjacentes. Não alteram o ponteiro Next Fit. Erro não altera o estado. |
 | `show()` | `MemorySimulator.show()` fornece uma visão somente para leitura. `cli.py` expõe `show()` para formatar e exibir o mapa em duas linhas (`#`/`.` e IDs), deixando explícito o método pedido no enunciado. |
-| `stats()` | Calcula total, ocupado, livre, quantidade de buracos, maior buraco livre e uso efetivo. Cada bloco ocupado usa exatamente seu tamanho solicitado. |
+| `stats()` | Implementado: devolve `Statistics` imutável com total, ocupado, livre, quantidade de buracos, maior buraco livre e uso efetivo percentual. Antes de `init`, levanta `ValueError` sem alterar o estado. |
 | `defrag(opção)` | Preserva ordem relativa, tamanhos e IDs; produz no máximo um buraco. Informa blocos movidos e soma de seus tamanhos; redefine o ponteiro para 0, inclusive se nenhum bloco precisar se mover. |
 
 ### Escolha dos buracos
@@ -76,7 +76,7 @@ O planejador de compactação calcula destinos e movimentos antes de publicar o 
 
 ### Estatísticas e apresentação textual
 
-`ocupado = soma dos tamanhos ocupados`, `livre = total - ocupado`, `buracos = número de blocos livres`, `maior buraco = máximo dos tamanhos livres` (zero se não houver) e `uso efetivo = 100 × ocupado / total`, com duas casas decimais na apresentação. Fragmentação externa é reportada como **quantidade de buracos**, exatamente como definida no trabalho; não se inventa uma taxa adicional.
+`ocupado = soma dos tamanhos ocupados`, `livre = total - ocupado`, `buracos = número de blocos livres`, `maior buraco = máximo dos tamanhos livres` (zero se não houver) e `uso efetivo = 100 × ocupado / total`, sem arredondamento no núcleo; a apresentação futura usará duas casas decimais. Fragmentação externa é reportada como **quantidade de buracos**, exatamente como definida no trabalho; não se inventa uma taxa adicional.
 
 O `show` gera as duas linhas por endereço do exemplo e lista os blocos ativos com `id`, endereço e tamanho. Para até 64 bytes e IDs de um dígito, o formato do exemplo é preservado. Para memórias maiores, o mapa é quebrado em trechos de até 64 bytes, com o intervalo de endereços indicado em cada trecho; isso evita linhas de milhares de colunas. Para IDs de dois ou mais dígitos, o formatador amplia igualmente a largura de cada célula nas duas linhas, preservando alinhamento e ID completo. **O enunciado não define a representação de IDs ≥ 10**: essa largura variável é uma decisão local e pode produzir saída diferente de um comparador automático que presuma outro formato. A lista textual de blocos mantém o ID exato em todos os casos.
 
@@ -96,7 +96,7 @@ O resultado da operação destacará o bloco alocado/liberado, buraco escolhido 
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `simulator.py`, `__init__.py`, `tests/test_simulator.py` e `tests/test_allocation.py` já existem para US-01 a US-06; os outros módulos de código permanecem planejados.
+Os caminhos abaixo descrevem a organização completa. `model.py`, `allocation.py`, `simulator.py`, `__init__.py`, `tests/test_simulator.py` e `tests/test_allocation.py` já existem para US-01 a US-07; os outros módulos de código permanecem planejados.
 
 | Arquivo | Função |
 | --- | --- |

@@ -2,7 +2,7 @@
 
 import unittest
 
-from memory_simulator import Block, FitAlg, MemorySimulator, MemoryState
+from memory_simulator import Block, FitAlg, MemorySimulator, MemoryState, Statistics
 
 
 class InitializationTests(unittest.TestCase):
@@ -130,6 +130,54 @@ class ReleaseTests(unittest.TestCase):
         before = simulator.state
         self.assertFalse(simulator.free_addr(0).success)
         self.assertIs(simulator.state, before)
+
+
+class StatisticsTests(unittest.TestCase):
+    def test_requires_init_without_changing_absent_state(self) -> None:
+        simulator = MemorySimulator()
+        with self.assertRaisesRegex(ValueError, "inicialize a memória"):
+            simulator.stats()
+        self.assertIsNone(simulator.state)
+
+    def test_empty_and_full_memory(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(16)
+        before = simulator.state
+        self.assertEqual(simulator.stats(), Statistics(16, 0, 16, 1, 16, 0.0))
+        self.assertIs(simulator.state, before)
+        simulator.alloc(16, FitAlg.FIRST)
+        before = simulator.state
+        self.assertEqual(simulator.stats(), Statistics(16, 16, 0, 0, 0, 100.0))
+        self.assertIs(simulator.state, before)
+
+    def test_professor_64_byte_example(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(64)
+        simulator.alloc(10, FitAlg.FIRST)
+        simulator.alloc(8, FitAlg.FIRST)
+        simulator.free_id(2)
+        simulator.alloc(6, FitAlg.BEST)
+        before = simulator.state
+        stats = simulator.stats()
+        self.assertEqual(stats, Statistics(64, 16, 48, 1, 48, 25.0))
+        self.assertEqual(stats.occupied + stats.free, stats.total_size)
+        self.assertIs(simulator.state, before)
+
+    def test_professor_next_fit_final_state_and_fragmentation(self) -> None:
+        simulator = MemorySimulator()
+        simulator.init(32)
+        for _ in range(3):
+            simulator.alloc(8, FitAlg.NEXT)
+        simulator.free_id(1)
+        simulator.alloc(4, FitAlg.NEXT)
+        simulator.alloc(6, FitAlg.NEXT)
+        before = simulator.state
+        stats = simulator.stats()
+        self.assertEqual(stats, Statistics(32, 26, 6, 2, 4, 81.25))
+        self.assertEqual(stats.occupied + stats.free, stats.total_size)
+        self.assertIs(simulator.state, before)
+        with self.assertRaises(AttributeError):
+            stats.occupied = 0
 
 
 if __name__ == "__main__":

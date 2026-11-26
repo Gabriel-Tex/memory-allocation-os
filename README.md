@@ -4,7 +4,7 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-O núcleo está sendo implementado por histórias. US-01 a US-06 fornecem `MemorySimulator.init()`, `alloc()` com First, Best, Worst e Next Fit, `free_id()` e `free_addr()` com a mesma coalescência, além de blocos e snapshots imutáveis. CLI, parser e simulação visual ainda estão planejados. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+O núcleo está sendo implementado por histórias. US-01 a US-07 fornecem `MemorySimulator.init()`, `alloc()` com First, Best, Worst e Next Fit, `free_id()` e `free_addr()` com a mesma coalescência e `stats()` com métricas tipadas, além de blocos e snapshots imutáveis. CLI, parser e simulação visual ainda estão planejados. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 Exemplo da API disponível nesta etapa, executado na raiz do repositório:
 
@@ -16,6 +16,7 @@ result = simulator.init(64)
 print(result.message)
 print(simulator.alloc(8, FitAlg.NEXT).message)
 print(simulator.free_addr(0).message)
+print(simulator.stats())
 print(simulator.state)
 ```
 

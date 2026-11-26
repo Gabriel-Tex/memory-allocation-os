@@ -3,7 +3,7 @@
 from typing import Optional
 
 from .allocation import select_hole
-from .model import Block, FitAlg, MemoryState, OperationResult
+from .model import Block, FitAlg, MemoryState, OperationResult, Statistics
 
 
 class MemorySimulator:
@@ -119,3 +119,28 @@ class MemorySimulator:
         # A identificação por endereço termina aqui. A transição e o relatório de
         # coalescência são os mesmos da liberação por ID.
         return self.free_id(block.id)
+
+    def stats(self) -> Statistics:
+        """Calcula uso e fragmentação do snapshot atual, sem modificá-lo.
+
+        Levanta ValueError antes de init. A apresentação decide como formatar
+        ``usage_percent``; o núcleo mantém o valor sem arredondamento.
+        """
+
+        state = self._state
+        if state is None:
+            raise ValueError("Erro: inicialize a memória com init antes de consultar estatísticas")
+
+        holes = tuple(block for block in state.blocks if block.id is None)
+        occupied = sum(block.size for block in state.blocks if block.id is not None)
+        # A cobertura integral dos blocos é invariante de MemoryState. Derivar
+        # livre do total evita uma segunda contagem de bytes em separado.
+        free = state.total_size - occupied
+        return Statistics(
+            total_size=state.total_size,
+            occupied=occupied,
+            free=free,
+            hole_count=len(holes),
+            largest_hole=max((hole.size for hole in holes), default=0),
+            usage_percent=100 * occupied / state.total_size,
+        )

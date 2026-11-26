@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 a US-06 implementaram o modelo imutável, a inicialização, os quatro algoritmos Fit e liberação por ID ou endereço; as demais operações seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
+Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 a US-07 implementaram o modelo imutável, a inicialização, os quatro algoritmos Fit, liberação por ID ou endereço e estatísticas; as demais operações seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
 
 As entregas estão divididas em 24 histórias e sete épicos em `docs/user-stories.md`. Use os critérios de aceite de cada história para confirmar as decisões descritas aqui e a matriz final para conferir a cobertura do enunciado. Essa divisão organiza a implementação sem adicionar camadas ao simulador.
 
@@ -37,7 +37,7 @@ A tupla de blocos representa um vetor **lógico** da memória física. Não have
 | `Block` | Descrever um intervalo livre ou ocupado e seus dados de controle. |
 | `MemoryState` | Congelar um estado completo, inclusive ID seguinte e ponteiro Next Fit; servir como snapshot para voltar. |
 | `FitAlg` e `DefragOption` | Limitar algoritmos e opções a valores válidos; previstos como `Enum` comum. |
-| `Statistics` | Transportar as métricas calculadas sem texto de apresentação. |
+| `Statistics` | Transportar total, ocupado, livre, quantidade de buracos, maior buraco e uso percentual sem texto de apresentação; implementado em US-07. |
 | `OperationResult` | Transportar sucesso/erro e informações do passo: bloco afetado, buraco escolhido, ordem de inspeção, coalescência, movimentos e custos. |
 | `MemorySimulator` | Expor `init`, `alloc`, `free_id`, `free_addr`, `show`, `stats` e `defrag`; aplicar alterações atômicas ao estado. |
 | `Session` | Despachar um comando para o simulador sem guardar histórico; usada pela CLI e pelo reprodutor visual. |
@@ -53,7 +53,7 @@ A versão mínima é Python 3.9. Serão usadas `dataclass(frozen=True)`, `Enum`,
 2. Uma operação calcula o novo conjunto de blocos antes de publicá-lo. Se falhar, retorna um resultado de erro e mantém o mesmo `MemoryState`, incluindo contador e ponteiro. Erros esperados são dados do resultado; falhas de programação continuam sendo exceções.
 3. Toda alocação ocupa o início do buraco escolhido. Se houver sobra, ela permanece livre como bloco seguinte. O ID é atribuído apenas depois de encontrada uma posição válida.
 4. Toda liberação converte o bloco ocupado em livre e une buracos contíguos nos dois lados. O resultado registra os blocos unidos para a interface visual.
-5. `MemorySimulator.show()` fornece uma visão somente para leitura; `cli.py` também expõe `show()`, que chama o simulador, passa o estado ao formatador de `text_view.py` e exibe o mapa. Assim o método de exibição pedido pelo professor fica evidente sem acoplar impressão ao núcleo. `stats` soma tamanhos ocupados, conta blocos livres e calcula o maior buraco. O uso efetivo é `ocupado / total_size`, formatado como porcentagem com duas casas decimais.
+5. `MemorySimulator.show()` fornece uma visão somente para leitura; `cli.py` também expõe `show()`, que chama o simulador, passa o estado ao formatador de `text_view.py` e exibe o mapa. Assim o método de exibição pedido pelo professor fica evidente sem acoplar impressão ao núcleo. `stats()` soma os tamanhos ocupados, deriva livre de total menos ocupado, conta blocos livres e calcula o maior buraco. Devolve `Statistics` imutável com `usage_percent = 100 × occupied / total_size`, sem arredondamento; a apresentação futura exibirá duas casas decimais. Antes de `init`, levanta `ValueError` com mensagem clara e preserva o estado, como consulta sem resultado possível.
 
 As invariantes são: `total_size > 0` após `init`; todos os blocos têm tamanho positivo; o primeiro começa em zero; cada bloco começa no fim do anterior; o último termina em `total_size`; não existem livres adjacentes; IDs ativos são únicos; e `0 <= next_fit_cursor <= total_size`. Os testes devem verificar essas condições após cada transição importante, inclusive quando uma operação falha.
 
