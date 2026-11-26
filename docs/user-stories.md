@@ -35,7 +35,7 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 
 ### US-01 — Inicializar e reinicializar a memória
 
-**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` verifica estado inicial, reinicialização, argumentos inválidos, imutabilidade e invariantes em `tests/test_simulator.py`. A guarda das operações antes de `init` será verificada com US-02/US-03, quando essas operações passarem a existir.
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` verifica estado inicial, reinicialização, argumentos inválidos, imutabilidade e invariantes em `tests/test_simulator.py`. A guarda de `alloc` antes de `init` é coberta em `tests/test_allocation.py`; a de `free_id` será coberta com US-03.
 
 **História e descrição:** como estudante, quero criar uma memória de tamanho escolhido e poder reiniciá-la para começar experimentos com condições conhecidas.
 
@@ -52,6 +52,8 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 - Operações de memória antes de `init` retornam erro compreensível e mantêm o estado não inicializado.
 
 ### US-02 — Alocar com First Fit e controlar IDs
+
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` verifica divisão, encaixe exato, ID e ponteiro, ordem de exame, falha com mensagem prescrita e preservação do snapshot em `tests/test_allocation.py`; `tests/test_simulator.py` verifica reinicialização após alocação.
 
 **História e descrição:** como estudante, quero alocar no primeiro buraco suficiente para observar a divisão de blocos e identificar cada alocação.
 

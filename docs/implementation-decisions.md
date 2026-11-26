@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este registro distingue decisões implementadas das etapas ainda planejadas. US-01 implementou o modelo imutável e a inicialização; as demais operações seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
+Este registro distingue decisões implementadas das etapas ainda planejadas. US-01/US-02 implementaram o modelo imutável, a inicialização e First Fit; as demais operações seguem o backlog. O contrato funcional vem de `context/description/descfinal.pdf`; a distribuição dos módulos está em `docs/architecture.md`.
 
 As entregas estão divididas em 24 histórias e sete épicos em `docs/user-stories.md`. Use os critérios de aceite de cada história para confirmar as decisões descritas aqui e a matriz final para conferir a cobertura do enunciado. Essa divisão organiza a implementação sem adicionar camadas ao simulador.
 
@@ -45,7 +45,7 @@ A tupla de blocos representa um vetor **lógico** da memória física. Não have
 | Parser de comandos | Converter texto em comandos tipados; validar sintaxe e reportar linha do roteiro. |
 | CLI e janela Tkinter | Coletar ações e apresentar estado/resultados; não escolher buracos nem alterar blocos diretamente. |
 
-A versão mínima planejada é Python 3.9. Serão usadas `dataclass(frozen=True)`, `Enum`, `typing.Optional`, tuplas e anotações de tipo compatíveis com essa versão. Não serão usados `StrEnum`, `slots=True` em `dataclass` ou uniões escritas com `|`. O pacote ficará em `memory_simulator/` na raiz: `python -m memory_simulator` funcionará sem instalação, `pyproject.toml` ou ajuste de `PYTHONPATH`. A classe `MemorySimulator` é uma fachada pequena para as operações exigidas pelo professor; os cálculos específicos ficam em funções de `allocation.py` e `compaction.py`. Não será criada uma classe para cada estratégia de encaixe: quatro funções/ramificações sobre a mesma sequência de buracos são suficientes neste escopo. Também não há necessidade de repositório, banco de dados, barramento de eventos ou framework de interface.
+A versão mínima planejada é Python 3.9. Serão usadas `dataclass(frozen=True)`, `Enum`, `typing.Optional`, tuplas e anotações de tipo compatíveis com essa versão. Não serão usados `StrEnum`, `slots=True` em `dataclass` ou uniões escritas com `|`. O pacote ficará em `memory_simulator/` na raiz: `python -m memory_simulator` funcionará sem instalação, `pyproject.toml` ou ajuste de `PYTHONPATH`. First Fit é selecionado em `allocation.py`; `simulator.py` divide o buraco e publica o novo snapshot. Só a estratégia `FitAlg.FIRST` é aceita nesta etapa; as demais opções do enum aguardam as histórias próprias. A classe `MemorySimulator` é uma fachada pequena para as operações exigidas pelo professor; os cálculos específicos ficam em funções de `allocation.py` e `compaction.py`. Não será criada uma classe para cada estratégia de encaixe: quatro funções/ramificações sobre a mesma sequência de buracos são suficientes neste escopo. Também não há necessidade de repositório, banco de dados, barramento de eventos ou framework de interface.
 
 ## Regras de transição
 
@@ -61,7 +61,7 @@ As invariantes são: `total_size > 0` após `init`; todos os blocos têm tamanho
 
 `allocation.py` recebe os buracos ordenados e devolve o escolhido junto com a sequência examinada. First Fit escolhe o primeiro suficiente. Best Fit escolhe o suficiente de menor tamanho. Worst Fit escolhe o suficiente de maior tamanho. Empates em Best/Worst Fit são resolvidos pelo menor endereço. Next Fit começa no primeiro buraco cujo fim seja maior que o ponteiro, examina esse buraco inteiro, percorre os demais e volta a zero uma única vez. Cada buraco é examinado no máximo uma vez. O ponteiro passa ao fim do bloco alocado, inclusive se a estratégia usada foi First, Best ou Worst Fit.
 
-Quando nenhum buraco comporta o pedido, o simulador informa livre total e maior buraco para a mensagem prescrita: `Erro: sem espaço contíguo para <N> bytes (livre total: X, maior buraco: Y)`. A falha é um passo visível no roteiro, mas não altera memória.
+Quando nenhum buraco comporta o pedido, o simulador calcula livre total e maior buraco a partir dos blocos e devolve a mensagem prescrita: `Erro: sem espaço contíguo para <N> bytes (livre total: X, maior buraco: Y)`. A falha é um passo visível no roteiro, mas não altera memória.
 
 ### Compactação
 

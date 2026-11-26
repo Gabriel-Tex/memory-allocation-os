@@ -1,6 +1,6 @@
 # Instruções para desenvolvimento neste repositório
 
-Estado atual: US-01 implementada em `memory_simulator/model.py` e `simulator.py`; o núcleo expõe snapshots imutáveis e `init`. Execute `python -m unittest discover -s tests -v` para verificar a etapa. As operações e interfaces restantes seguem `docs/user-stories.md`.
+Estado atual: US-01/US-02 implementadas em `memory_simulator/model.py`, `simulator.py` e `allocation.py`; o núcleo expõe snapshots imutáveis, `init` e First Fit. Execute `python -m unittest discover -s tests -v` para verificar a etapa. As operações e interfaces restantes seguem `docs/user-stories.md`.
 
 ## Contexto e ordem das fontes
 

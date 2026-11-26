@@ -2,7 +2,7 @@
 
 import unittest
 
-from memory_simulator import Block, MemorySimulator, MemoryState
+from memory_simulator import Block, FitAlg, MemorySimulator, MemoryState
 
 
 class InitializationTests(unittest.TestCase):
@@ -11,6 +11,7 @@ class InitializationTests(unittest.TestCase):
         self.assertIsNone(simulator.state)
         self.assertTrue(simulator.init(64).success)
         self.assertEqual(simulator.state, MemoryState(64, (Block(0, 64),), 1, 0))
+        self.assertTrue(simulator.alloc(8, FitAlg.FIRST).success)
         self.assertTrue(simulator.init(24).success)
         self.assertEqual(simulator.state, MemoryState(24, (Block(0, 24),), 1, 0))
 
