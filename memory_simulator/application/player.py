@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Optional, Sequence, Tuple
 
 from .commands import Command, CommandKind, parse_script
-from .model import MemoryState, Statistics
+from ..core.model import MemoryState, Statistics
 from .session import Session, SessionResult
 
 
@@ -68,7 +68,7 @@ class Player:
 
     @property
     def status_text(self) -> str:
-        """Texto breve para o contador da futura interface visual."""
+        """Texto breve para o contador da interface visual."""
 
         if not self.commands:
             return "Nenhum passo no roteiro"
@@ -124,7 +124,7 @@ class Player:
     def load_file(self, path: Optional[Path]) -> bool:
         """Carrega UTF-8; ``None`` indica seleção cancelada sem mudança.
 
-        Erros de leitura, decodificação e sintaxe são propagados para a futura
+        Erros de leitura, decodificação e sintaxe são propagados para a
         interface exibir o motivo. Nenhum deles substitui o roteiro atual.
         """
 

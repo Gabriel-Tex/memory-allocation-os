@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 from memory_simulator import Block, MemoryState, Player
-from memory_simulator.commands import CommandKind, CommandSyntaxError
+from memory_simulator.application.commands import CommandKind, CommandSyntaxError
 
 
 class PlayerAdvanceTests(unittest.TestCase):

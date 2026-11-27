@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Optional, Tuple
 
-from .model import DefragOption, FitAlg
+from ..core.model import DefragOption, FitAlg
 
 
 class CommandKind(Enum):
@@ -108,7 +108,7 @@ def parse_script(text: str) -> Tuple[Command, ...]:
     """Valida todo o roteiro antes de entregar comandos para execução.
 
     As linhas são numeradas como no arquivo. A filtragem de ``show``/``stats``
-    cabe ao futuro Player; a CLI executará essas consultas normalmente.
+    cabe ao Player; a CLI executa essas consultas normalmente.
     """
 
     commands = []

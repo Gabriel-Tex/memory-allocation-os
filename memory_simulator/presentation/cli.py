@@ -4,8 +4,8 @@ import sys
 from pathlib import Path
 from typing import Callable, Optional, TextIO
 
-from .commands import CommandKind, CommandSyntaxError, parse_command, parse_script
-from .session import Session, SessionResult
+from ..application.commands import CommandKind, CommandSyntaxError, parse_command, parse_script
+from ..application.session import Session, SessionResult
 from .text_view import format_map, format_stats
 
 

@@ -4,7 +4,7 @@ Estado: US-01 a US-19 implementam núcleo, CLI, `Player` reversível e janela vi
 
 ## 1. Objetivo e limites
 
-Este documento planeja a implementação em Python do trabalho descrito em `context/description/descfinal.pdf`. O produto terá dois modos de uso: uma CLI interativa, que também executa roteiros, e uma aplicação visual passo a passo que carrega esses mesmos roteiros. Ambos usarão **o mesmo simulador e o mesmo interpretador de comandos**. Os slides em `context/slides/` dão a base conceitual: áreas contíguas livres e ocupadas, estratégias de encaixe, coalescência e compactação.
+Este documento descreve a implementação em Python do trabalho de `context/description/descfinal.pdf` e os recursos visuais ainda planejados. O produto tem dois modos de uso: uma CLI interativa, que também executa roteiros, e uma aplicação visual passo a passo que carrega esses mesmos roteiros. Ambos usam **o mesmo simulador e o mesmo interpretador de comandos**. Os slides em `context/slides/` dão a base conceitual: áreas contíguas livres e ocupadas, estratégias de encaixe, coalescência e compactação.
 
 O modelo é deliberadamente o de **alocação contígua de tamanho variável** pedido pelo enunciado. Endereços e tamanhos são inteiros em bytes; não há alinhamento, fragmentação interna, paginação, memória virtual, processos reais, concorrência ou persistência de estado. Recursos como buddy, slab e MMU, embora apareçam nos slides, não fazem parte deste simulador.
 
@@ -32,9 +32,11 @@ CLI interativa / roteiro                  Janela visual (Tkinter)
 
 O núcleo conhece apenas blocos, endereços, políticas de escolha e resultados. Não imprime, abre arquivos nem depende de Tkinter. O parser converte texto em comandos tipados; `Session` os despacha sem guardar histórico. Apenas `Player`, usado pela interface visual, conserva estados e resultados para avançar e voltar. A CLI e a janela somente apresentam resultados e coletam ações do usuário. Essa separação impede divergências entre a simulação textual e a visual.
 
+O pacote permanece em `memory_simulator/` na raiz. `core/` reúne estado e operações; `application/` contém parser, despacho e histórico; `presentation/` contém CLI, formatação textual e janela. As dependências seguem da apresentação para a aplicação e o núcleo, e da aplicação para o núcleo. O núcleo não importa os outros subpacotes. `__init__.py` preserva os símbolos públicos do pacote; `__main__.py` seleciona o modo de uso. Os módulos internos usam seus novos caminhos, sem módulos de compatibilidade na raiz.
+
 ### Escolhas de Python
 
-Planeja-se Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para estados, blocos e resultados; `Enum` comum para algoritmos/opções; `typing.Optional` nas anotações opcionais; tuplas e anotações de tipo para expor estados somente para leitura; `argparse` para os modos de execução; `pathlib.Path` para roteiros; `float` para o intervalo decimal; e `tkinter`/`ttk` para a janela. O pacote ficará na raiz do repositório, permitindo `python -m memory_simulator` após o clone, sem instalação ou ajuste de `PYTHONPATH`. A interface gráfica depende de uma instalação do Python com Tk disponível, o que será explicado no README. Os testes podem usar `unittest`, sem dependência obrigatória de terceiros.
+O código usa Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para estados, blocos e resultados; `Enum` comum para algoritmos/opções; `typing.Optional` nas anotações opcionais; tuplas para expor estados somente para leitura; `argparse` para os modos de execução; `pathlib.Path` para roteiros; e `tkinter`/`ttk` para a janela. O intervalo decimal da reprodução automática ainda será implementado com `float`. O pacote na raiz permite `python -m memory_simulator` após o clone, sem instalação ou ajuste de `PYTHONPATH`. A interface gráfica depende de Python com Tk disponível, conforme o README. Os testes usam `unittest`, sem dependência obrigatória de terceiros.
 
 ### Representação da memória
 
@@ -53,7 +55,7 @@ Planeja-se Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para esta
 | `init(tamanho)` | Aceita inteiro positivo, cria um único bloco livre, redefine o próximo ID para 1 e o ponteiro Next Fit para 0. É exigido antes dos outros comandos; nova chamada reinicia a memória. |
 | `alloc(tamanho, algoritmo)` | Aceita inteiro positivo e `first`, `best`, `worst` ou `next`. Escolhe um buraco, aloca **no início dele**, deixa a sobra livre, emite ID sequencial e resultado com rastreio da busca. Toda alocação bem-sucedida atualiza o ponteiro Next Fit para o fim do novo bloco, mesmo quando usa outro algoritmo; falha não consome ID nem move ponteiro. |
 | `free_id(id)` / `free_addr(endereço)` | Localizam apenas bloco alocado existente; `free_addr` exige seu endereço **inicial**. Liberam e unem buracos adjacentes. Não alteram o ponteiro Next Fit. Erro não altera o estado. |
-| `show()` | Implementado no núcleo: `MemorySimulator.show()` fornece um snapshot somente para leitura e levanta `ValueError` antes de `init`. O futuro `cli.py` exporá `show()` para formatar e exibir o mapa em duas linhas (`#`/`.` e IDs). |
+| `show()` | `MemorySimulator.show()` fornece um snapshot somente para leitura e levanta `ValueError` antes de `init`. `memory_simulator/presentation/cli.py` expõe `show()` para formatar e exibir o mapa em duas linhas (`#`/`.` e IDs). |
 | `stats()` | Implementado: devolve `Statistics` imutável com total, ocupado, livre, quantidade de buracos, maior buraco livre e uso efetivo percentual. Antes de `init`, levanta `ValueError` sem alterar o estado. |
 | `defrag(opção)` | Os modos `END`, `INIT` e `OPT` estão implementados: preservam ordem, tamanhos e IDs, deixam no máximo um buraco e informam movimentos, custo e corte; redefinem o ponteiro para 0 mesmo sem movimento. |
 
@@ -72,17 +74,17 @@ Se nenhum buraco comportar o pedido, o resultado deve permitir à CLI exibir exa
 - `end`: todos os blocos ocupados ficam colados ao início; o espaço livre fica no fim.
 - `opt`: para `n` blocos ocupados, avalia cada corte `k` de `0` a `n`. Os `k` primeiros ficam colados ao início e os demais ao fim. O custo é a soma dos tamanhos **somente dos blocos cujo endereço inicial muda**. Escolhe o menor custo; no empate, o maior `k`. Isso reproduz o exemplo do enunciado em que `k=2` vence `k=1` com o mesmo custo.
 
-`compaction.py` calcula destinos e movimentos para qualquer corte entre zero e o número de blocos ocupados. `END` usa o último corte, `INIT` usa zero e `OPT` compara todos os cortes pelo custo de bytes movimentados, desempatando pelo maior corte. O simulador valida o novo estado antes de publicá-lo. Memória vazia ou cheia não cria bloco de tamanho zero.
+`memory_simulator/core/compaction.py` calcula destinos e movimentos para qualquer corte entre zero e o número de blocos ocupados. `END` usa o último corte, `INIT` usa zero e `OPT` compara todos os cortes pelo custo de bytes movimentados, desempatando pelo maior corte. O simulador valida o novo estado antes de publicá-lo. Memória vazia ou cheia não cria bloco de tamanho zero.
 
 ### Estatísticas e apresentação textual
 
-`ocupado = soma dos tamanhos ocupados`, `livre = total - ocupado`, `buracos = número de blocos livres`, `maior buraco = máximo dos tamanhos livres` (zero se não houver) e `uso efetivo = 100 × ocupado / total`, sem arredondamento no núcleo; `text_view.py` apresenta duas casas decimais. Fragmentação externa é reportada como **quantidade de buracos**, exatamente como definida no trabalho; não se inventa uma taxa adicional.
+`ocupado = soma dos tamanhos ocupados`, `livre = total - ocupado`, `buracos = número de blocos livres`, `maior buraco = máximo dos tamanhos livres` (zero se não houver) e `uso efetivo = 100 × ocupado / total`, sem arredondamento no núcleo; `memory_simulator/presentation/text_view.py` apresenta duas casas decimais. Fragmentação externa é reportada como **quantidade de buracos**, exatamente como definida no trabalho; não se inventa uma taxa adicional.
 
-`text_view.format_map()` gera as duas linhas por endereço do exemplo e lista os blocos ativos com `id`, endereço e tamanho. Para até 64 bytes e IDs de um dígito, o formato do exemplo é preservado. Para memórias maiores, o mapa é quebrado em trechos de até 64 bytes, com o intervalo de endereços indicado em cada trecho; isso evita linhas de milhares de colunas. Para IDs de dois ou mais dígitos, o formatador amplia igualmente a largura de cada célula nas duas linhas, preservando alinhamento e ID completo. **O enunciado não define a representação de IDs ≥ 10**: essa largura variável é uma decisão local e pode produzir saída diferente de um comparador automático que presuma outro formato. A lista textual de blocos mantém o ID exato em todos os casos. `cli.show()` já consulta e imprime esse texto; o laço da CLI será integrado na próxima história.
+`text_view.format_map()` gera as duas linhas por endereço do exemplo e lista os blocos ativos com `id`, endereço e tamanho. Para até 64 bytes e IDs de um dígito, o formato do exemplo é preservado. Para memórias maiores, o mapa é quebrado em trechos de até 64 bytes, com o intervalo de endereços indicado em cada trecho; isso evita linhas de milhares de colunas. Para IDs de dois ou mais dígitos, o formatador amplia igualmente a largura de cada célula nas duas linhas, preservando alinhamento e ID completo. **O enunciado não define a representação de IDs ≥ 10**: essa largura variável é uma decisão local e pode produzir saída diferente de um comparador automático que presuma outro formato. A lista textual de blocos mantém o ID exato em todos os casos. `cli.show()` consulta e imprime esse texto; o laço da CLI também está implementado.
 
 ## 4. Comandos, roteiro e histórico
 
-`commands.py` reconhece `init`, `alloc`, `freeid`, `freeaddr`, `show`, `stats` e `defrag`, valida quantidade e tipo de argumentos e preserva a linha original e seu número. `parse_script()` devolve a tupla apenas depois de validar todas as linhas; não executa comandos nem impõe regras de estado. `Session.execute()` despacha os comandos ao mesmo `MemorySimulator`, devolvendo `SessionResult` com mensagem, resultado da operação, snapshot e, nas consultas, estatísticas. Erros de execução não interrompem a sessão. O roteiro usa uma linha por comando; linhas vazias e linhas cujo primeiro caractere após espaços seja `#` são ignoradas. `__main__.py` inicia `cli` ou `run <arquivo>`. `run_script()` lê UTF-8, valida tudo antes do despacho e mostra erros de execução com sua linha, prosseguindo. Na visualização, `show` e `stats` serão ignorados e não contarão como passos; na CLI são executados normalmente. O roteiro não escolhe um algoritmo global: cada `alloc` traz o seu.
+`memory_simulator/application/commands.py` reconhece `init`, `alloc`, `freeid`, `freeaddr`, `show`, `stats` e `defrag`, valida quantidade e tipo de argumentos e preserva a linha original e seu número. `parse_script()` devolve a tupla apenas depois de validar todas as linhas; não executa comandos nem impõe regras de estado. `Session.execute()` despacha os comandos ao mesmo `MemorySimulator`, devolvendo `SessionResult` com mensagem, resultado da operação, snapshot e, nas consultas, estatísticas. Erros de execução não interrompem a sessão. O roteiro usa uma linha por comando; linhas vazias e linhas cujo primeiro caractere após espaços seja `#` são ignoradas. `__main__.py` inicia `cli`, `run <arquivo>` ou `visual [arquivo]`. `run_script()` lê UTF-8, valida tudo antes do despacho e mostra erros de execução com sua linha, prosseguindo. Na visualização, `show` e `stats` são ignorados e não contam como passos; na CLI são executados normalmente. O roteiro não escolhe um algoritmo global: cada `alloc` traz o seu.
 
 Ao carregar um roteiro visual, o parser verifica **todas as linhas** antes de iniciar a reprodução e informa linha e motivo de erro sintático. Erros de execução, como falta de espaço ou ID inexistente, são resultados do respectivo passo: aparecem na tela, deixam o estado intacto e podem ser desfeitos. Um roteiro válido começa com `init` antes de operações de memória, podendo conter outro `init` para reiniciar a simulação.
 
@@ -90,39 +92,37 @@ Ao carregar um roteiro visual, o parser verifica **todas as linhas** antes de in
 
 ## 5. Interface visual
 
-`visual.py` abre uma janela Tkinter por `python -m memory_simulator visual [arquivo]`; sem caminho, abre o seletor. O `Player` preserva o roteiro anterior em falha de leitura ou sintaxe, que a janela mostra em diálogo. A janela já exibe comando, contador `passo/total`, botões `Avançar`, `Voltar` e `Reiniciar`, e estatísticas. `memory_canvas.py` desenha o mapa proporcional de toda a memória com régua de endereços, preenchimento distinto para livre/ocupado e cor estável por ID. Rótulos cabem nos blocos largos; a lista lateral com rolagem mantém todos os IDs, endereços e tamanhos legíveis para blocos estreitos. Redimensionar redesenha o mapa sem alterar o estado. Zoom continua fora do MVP. Os controles de reprodução automática e intervalo ainda serão acrescentados.
+`memory_simulator/presentation/visual.py` abre uma janela Tkinter por `python -m memory_simulator visual [arquivo]`; sem caminho, abre o seletor. O `Player` preserva o roteiro anterior em falha de leitura ou sintaxe, que a janela mostra em diálogo. A janela já exibe comando, contador `passo/total`, botões `Avançar`, `Voltar` e `Reiniciar`, e estatísticas. `memory_simulator/presentation/memory_canvas.py` desenha o mapa proporcional de toda a memória com régua de endereços, preenchimento distinto para livre/ocupado e cor estável por ID. Rótulos cabem nos blocos largos; a lista lateral com rolagem mantém todos os IDs, endereços e tamanhos legíveis para blocos estreitos. Redimensionar redesenha o mapa sem alterar o estado. Zoom continua fora do MVP. Os controles de reprodução automática e intervalo ainda serão acrescentados.
 
 O resultado da operação destacará o bloco alocado/liberado, buraco escolhido e examinados, fusões de buracos e deslocamentos do defrag, conforme o caso. A posição do ponteiro Next Fit será marcada na régua e exibida numericamente. A mensagem de falha de `alloc` ficará visível no passo correspondente. Mudanças serão identificadas também por texto ou contorno, para não depender apenas de cor. A UI redesenha a partir do estado e do resultado do passo; ela não implementa regras de alocação.
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização completa. Os arquivos textuais estão implementados até US-15; `player.py` cobre US-16 a US-18; `memory_canvas.py`, `visual.py` e `tests/test_visual.py` existem para US-19. Destaques e reprodução automática seguem pendentes.
+Os caminhos abaixo descrevem a organização atual. O núcleo e a interface textual estão implementados até US-15; `memory_simulator/application/player.py` cobre US-16 a US-18; `memory_simulator/presentation/memory_canvas.py`, `memory_simulator/presentation/visual.py` e `tests/test_visual.py` cobrem US-19. Destaques e reprodução automática seguem pendentes.
 
 | Arquivo | Função |
 | --- | --- |
-| `README.md` | Instruções finais de execução sem instalação obrigatória: CLI interativa e por roteiro, abertura da janela, carregamento de roteiro e exemplos de uso. O arquivo já existe e será ampliado na implementação. |
+| `README.md` | Instruções de execução sem instalação obrigatória: CLI interativa e por roteiro, abertura da janela e exemplos de uso. |
 | `AGENTS.md` | Instruções para futuros agentes de desenvolvimento: fontes, requisitos obrigatórios, padrões de código, comentários, testes e atualização da documentação. |
 | `.gitignore` | Exclui arquivos locais e gerados do versionamento, preservando fontes, roteiros e PDFs de referência. |
 | `docs/architecture.md` | Contratos, decisões e mapa dos componentes do projeto (este documento). |
-| `docs/implementation-decisions.md` | Registro das estruturas de dados, classes, escolhas de Python, regras de transição e critérios de validação; será atualizado conforme o código surgir. |
+| `docs/implementation-decisions.md` | Registro das estruturas de dados, classes, escolhas de Python, regras de transição e critérios de validação. |
 | `docs/user-stories.md` | Backlog ordenado por épicos, com dependências, passos, critérios de aceite e matriz de cobertura do trabalho. |
 | `memory_simulator/__init__.py` | Identifica o pacote e expõe apenas a API pública necessária. |
 | `memory_simulator/__main__.py` | Ponto de entrada de `python -m memory_simulator` logo após o clone; seleciona `cli`, `run <arquivo>` ou `visual [arquivo]`. |
-| `memory_simulator/model.py` | Tipos do domínio: bloco, estado, algoritmos/opções, estatísticas, rastreio e resultado de operação. |
-| `memory_simulator/allocation.py` | Seleção do buraco para os quatro algoritmos e registro da ordem de inspeção; não modifica memória. |
-| `memory_simulator/compaction.py` | Planejamento dos destinos de `init`, `end` e `opt` e cálculo dos movimentos. |
-| `memory_simulator/simulator.py` | API `MemorySimulator`: inicializar, alocar, liberar, coalescer, compactar, expor estado para `show` e calcular `stats`; aplica transições atômicas e preserva invariantes. |
-| `memory_simulator/commands.py` | Tipos e parser dos comandos de linha e dos roteiros; valida sintaxe e mantém referência à linha original. |
-| `memory_simulator/session.py` | Despacho dos comandos para o simulador, sem armazenamento de histórico; usado pela CLI e pelo `Player`. |
-| `memory_simulator/player.py` | Histórico e índice do roteiro visual; avança, volta e reinicia restaurando estados e resultados completos. |
-| `memory_simulator/text_view.py` | Formatação do `show` em trechos de 64 bytes, `stats`, mensagens de erro e resumo de `defrag`, sem alterar estado. |
-| `memory_simulator/cli.py` | Laço interativo e execução textual de roteiros; expõe `show()` para formatar e exibir o estado; trata erros de uso. |
-| `memory_simulator/memory_canvas.py` | Desenho proporcional do mapa, régua, blocos, ponteiro, cores e destaques no Canvas do Tkinter. |
-| `memory_simulator/visual.py` | Janela Tkinter, seleção de arquivo, controles, temporização da reprodução e atualização dos painéis a partir do `Player`. |
-| `examples/nextfit.cmd` | Roteiro do exemplo oficial de Next Fit para demonstração e verificação manual. |
+| `memory_simulator/core/`, `application/` e `presentation/` | Subpacotes com `__init__.py` próprios; separam núcleo, execução de comandos e interfaces sem alterar a API pública. |
+| `memory_simulator/core/model.py` | Tipos do domínio: bloco, estado, algoritmos/opções, estatísticas, rastreio e resultado de operação. |
+| `memory_simulator/core/allocation.py` | Seleção do buraco para os quatro algoritmos e registro da ordem de inspeção; não modifica memória. |
+| `memory_simulator/core/compaction.py` | Planejamento dos destinos de `init`, `end` e `opt` e cálculo dos movimentos. |
+| `memory_simulator/core/simulator.py` | API `MemorySimulator`: inicializar, alocar, liberar, coalescer, compactar, expor estado para `show` e calcular `stats`; aplica transições atômicas e preserva invariantes. |
+| `memory_simulator/application/commands.py` | Tipos e parser dos comandos de linha e dos roteiros; valida sintaxe e mantém referência à linha original. |
+| `memory_simulator/application/session.py` | Despacho dos comandos para o simulador, sem armazenamento de histórico; usado pela CLI e pelo `Player`. |
+| `memory_simulator/application/player.py` | Histórico e índice do roteiro visual; avança, volta e reinicia restaurando estados e resultados completos. |
+| `memory_simulator/presentation/text_view.py` | Formatação do mapa e das estatísticas em trechos de até 64 bytes, sem alterar estado. |
+| `memory_simulator/presentation/cli.py` | Laço interativo e execução textual de roteiros; expõe `show()` para formatar e exibir o estado; trata erros de uso. |
+| `memory_simulator/presentation/memory_canvas.py` | Desenho proporcional do mapa, régua, blocos e cores no Canvas do Tkinter; ponteiro e destaques seguem planejados. |
+| `memory_simulator/presentation/visual.py` | Janela Tkinter, seleção de arquivo, controles manuais e atualização dos painéis a partir do `Player`; reprodução automática segue planejada. |
 | `examples/primeiro-exemplo.cmd` | Roteiro executável da sessão de 64 bytes do enunciado, com `show` e `stats`. |
-| `examples/defrag.cmd` | Roteiro curto com liberação e as opções de compactação para demonstração. |
-| `examples/compare.cmd` | Cenário reproduzível para comparar os quatro algoritmos trocando as estratégias dos comandos de alocação. |
 | `tests/test_allocation.py` | Casos de escolha, empate, divisão de buraco, falha sem mutação e sem consumo de ID, Next Fit e sua volta circular. |
 | `tests/test_simulator.py` | Operações do simulador: inicialização, liberação por ID/endereço, coalescência dos dois lados, estatísticas, erros e invariantes. |
 | `tests/test_compaction.py` | Layouts `init`/`end`/`opt`, desempate de `k`, custos, preservação de ordem/IDs e reinício do ponteiro. |
@@ -140,7 +140,7 @@ O detalhamento desta sequência está em `docs/user-stories.md`: cada história 
 1. Implementar modelo, invariantes e operações básicas, cobrindo os exemplos do enunciado.
 2. Implementar escolha dos quatro algoritmos e compactação, com testes para casos de borda e desempates.
 3. Implementar parser, CLI e execução de roteiro; conferir a saída e os valores dos exemplos oficiais.
-4. Implementar `Player` reversível e janela visual; verificar manualmente escala, rótulos, destaques, ponteiro e controles de reprodução, além dos testes de histórico.
+4. Completar destaques, ponteiro e controles de reprodução na janela visual; verificar manualmente a escala e os rótulos já implementados, além dos testes de histórico.
 5. Completar README e documentação das decisões tomadas; executar a suíte e os roteiros de exemplo.
 
 Os testes principais devem confirmar também memória totalmente livre/ocupada, coalescência dos dois lados, endereço interno inválido em `freeaddr`, Next Fit com ponteiro dentro de buraco ou em `total_size`, operações antes de `init`, reinit e `defrag` sem movimentos. A UI será conferida com roteiro contendo falha de alocação, liberação com fusão e `defrag opt`, pois esses casos exigem mais do que comparar apenas o mapa final.

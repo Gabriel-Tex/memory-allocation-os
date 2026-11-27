@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from memory_simulator import Session
-from memory_simulator.cli import run_interactive, run_script
+from memory_simulator.presentation.cli import run_interactive, run_script
 
 
 class InteractiveCliTests(unittest.TestCase):

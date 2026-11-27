@@ -4,7 +4,7 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-US-01 a US-19 entregam o núcleo, a CLI, o `Player` reversível e a primeira janela visual para inspecionar o mapa e as estatísticas. Destaques de alterações e reprodução automática seguem as próximas histórias. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+US-01 a US-19 entregam o núcleo, a CLI, o `Player` reversível e a primeira janela visual para inspecionar o mapa e as estatísticas. Destaques de alterações e reprodução automática seguem as próximas histórias. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Nele, `core/` contém as regras de memória, `application/` interpreta e executa comandos, e `presentation/` contém a CLI e a janela Tkinter. `__main__.py` mantém a execução sem instalação. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 Da raiz do repositório, sem instalação:
 
@@ -50,7 +50,7 @@ O parser recebe o conteúdo de um roteiro como texto e valida todas as linhas an
 
 ```python
 from memory_simulator import Session
-from memory_simulator.commands import parse_script
+from memory_simulator.application.commands import parse_script
 
 commands = parse_script("# exemplo\ninit 16\nalloc 4 first\nshow\n")
 session = Session()
@@ -63,7 +63,7 @@ Para exibir o mapa pela API nesta etapa:
 
 ```python
 from memory_simulator import Session
-from memory_simulator.cli import show
+from memory_simulator.presentation.cli import show
 
 session = Session()
 session.simulator.init(64)

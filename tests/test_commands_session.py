@@ -3,7 +3,7 @@
 import unittest
 
 from memory_simulator import Block, DefragOption, FitAlg, MemorySimulator, Session
-from memory_simulator.commands import (
+from memory_simulator.application.commands import (
     CommandKind, CommandSyntaxError, parse_command, parse_script,
 )
 

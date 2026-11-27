@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from memory_simulator import Block, MemoryState, Player
-from memory_simulator.memory_canvas import color_for_id, draw_memory
+from memory_simulator.presentation.memory_canvas import color_for_id, draw_memory
 
 
 class RecordingCanvas:
@@ -129,11 +129,11 @@ class WindowLogicTests(unittest.TestCase):
         fake_tk.ttk = types.SimpleNamespace()
         cls.module_patch = patch.dict(sys.modules, {"tkinter": fake_tk})
         cls.module_patch.start()
-        cls.visual = importlib.import_module("memory_simulator.visual")
+        cls.visual = importlib.import_module("memory_simulator.presentation.visual")
 
     @classmethod
     def tearDownClass(cls):
-        sys.modules.pop("memory_simulator.visual", None)
+        sys.modules.pop("memory_simulator.presentation.visual", None)
         cls.module_patch.stop()
 
     def make_window(self):

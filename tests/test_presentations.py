@@ -4,8 +4,8 @@ import io
 import unittest
 
 from memory_simulator import FitAlg, Session
-from memory_simulator.cli import show
-from memory_simulator.text_view import format_map, format_stats
+from memory_simulator.presentation.cli import show
+from memory_simulator.presentation.text_view import format_map, format_stats
 
 
 class TextPresentationTests(unittest.TestCase):

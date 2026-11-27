@@ -3,7 +3,7 @@
 import colorsys
 from typing import Optional
 
-from .model import MemoryState
+from ..core.model import MemoryState
 
 
 def color_for_id(block_id: int) -> str:

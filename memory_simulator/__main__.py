@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from typing import Optional, Sequence
 
-from .cli import run_interactive, run_script
+from .presentation.cli import run_interactive, run_script
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -27,7 +27,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         # Importação tardia mantém CLI e testes do núcleo independentes de Tk.
         try:
             import tkinter as tk
-            from .visual import run_visual
+            from .presentation.visual import run_visual
         except ImportError:
             print("Erro: o modo visual requer Python com Tkinter instalado.", file=sys.stderr)
             return 1

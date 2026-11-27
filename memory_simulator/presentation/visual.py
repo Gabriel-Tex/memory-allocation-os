@@ -5,9 +5,9 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Optional
 
-from .commands import CommandSyntaxError
+from ..application.commands import CommandSyntaxError
 from .memory_canvas import draw_memory
-from .player import Player
+from ..application.player import Player
 
 
 class VisualWindow:

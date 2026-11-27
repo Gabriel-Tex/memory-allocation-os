@@ -3,7 +3,7 @@
 import unittest
 
 from memory_simulator import Block, FitAlg, MemorySimulator, MemoryState
-from memory_simulator.allocation import select_first_fit
+from memory_simulator.core.allocation import select_first_fit
 
 
 class FirstFitTests(unittest.TestCase):

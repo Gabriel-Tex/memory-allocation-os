@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from typing import Optional
 
 from .commands import Command, CommandKind
-from .model import MemoryState, OperationResult, Statistics
-from .simulator import MemorySimulator
+from ..core.model import MemoryState, OperationResult, Statistics
+from ..core.simulator import MemorySimulator
 
 
 @dataclass(frozen=True)

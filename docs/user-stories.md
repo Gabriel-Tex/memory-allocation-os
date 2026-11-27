@@ -31,7 +31,7 @@ Estes critérios se aplicam a todas as histórias, além dos critérios específ
 
 ## E1 — Operações e métricas de memória
 
-Objetivo: fornecer uma API de alocação contígua correta e independente das interfaces. Arquivos principais: `model.py`, `simulator.py`, `allocation.py`, `tests/test_simulator.py` e `tests/test_allocation.py`.
+Objetivo: fornecer uma API de alocação contígua correta e independente das interfaces. Arquivos principais: `memory_simulator/core/model.py`, `memory_simulator/core/simulator.py`, `memory_simulator/core/allocation.py`, `tests/test_simulator.py` e `tests/test_allocation.py`.
 
 ### US-01 — Inicializar e reinicializar a memória
 
@@ -160,7 +160,7 @@ Objetivo: fornecer uma API de alocação contígua correta e independente das in
 
 ## E2 — Compactação
 
-Objetivo: recuperar espaço contíguo, preservando identidade e ordem dos blocos. Arquivos principais: `compaction.py`, `simulator.py` e `tests/test_compaction.py`. As três histórias podem ser verificadas pela API sem CLI ou GUI.
+Objetivo: recuperar espaço contíguo, preservando identidade e ordem dos blocos. Arquivos principais: `memory_simulator/core/compaction.py`, `memory_simulator/core/simulator.py` e `tests/test_compaction.py`. As três histórias podem ser verificadas pela API sem CLI ou GUI.
 
 ### US-08 — Compactar deixando espaço livre no fim
 
@@ -215,7 +215,7 @@ Objetivo: recuperar espaço contíguo, preservando identidade e ordem dos blocos
 
 ## E3 — Comandos compartilhados
 
-Objetivo: interpretar uma única linguagem de comandos e executá-la nos dois modos. Arquivos principais: `commands.py`, `session.py` e `tests/test_commands_session.py`.
+Objetivo: interpretar uma única linguagem de comandos e executá-la nos dois modos. Arquivos principais: `memory_simulator/application/commands.py`, `memory_simulator/application/session.py` e `tests/test_commands_session.py`.
 
 ### US-11 — Interpretar comandos e validar roteiros
 
@@ -254,7 +254,7 @@ Objetivo: interpretar uma única linguagem de comandos e executá-la nos dois mo
 
 ## E4 — Interface textual
 
-Objetivo: entregar um modo de uso completo no terminal, sem instalação obrigatória. Arquivos principais: `__main__.py`, `cli.py`, `text_view.py` e `tests/test_presentations.py`.
+Objetivo: entregar um modo de uso completo no terminal, sem instalação obrigatória. Arquivos principais: `memory_simulator/__main__.py`, `memory_simulator/presentation/cli.py`, `memory_simulator/presentation/text_view.py` e `tests/test_presentations.py`.
 
 ### US-13 — Exibir mapa e estatísticas no terminal
 
@@ -272,7 +272,7 @@ Objetivo: entregar um modo de uso completo no terminal, sem instalação obrigat
 - O mapa contém a linha `#`/`.` e a linha de identificadores, além da lista de blocos com ID, endereço, tamanho e usado. `show` apresenta também as estatísticas, como no exemplo; `stats` permite consultá-las diretamente.
 - Até 64 bytes e IDs de um dígito preservam o formato do exemplo. Mapas maiores são divididos em trechos de até 64 bytes com intervalos de endereço, sem omissão de bytes.
 - IDs ≥ 10 são exibidos integralmente por ampliação igual das células nas duas linhas; essa decisão local permanece documentada.
-- O formatador não modifica estado; a função `show()` de `cli.py` efetivamente exibe o mapa.
+- O formatador não modifica estado; a função `show()` de `memory_simulator/presentation/cli.py` efetivamente exibe o mapa.
 
 ### US-14 — Executar uma sessão interativa após o clone
 
@@ -311,7 +311,7 @@ Objetivo: entregar um modo de uso completo no terminal, sem instalação obrigat
 
 ## E5 — Histórico visual
 
-Objetivo: fornecer navegação reversível sem acoplar o histórico a Tkinter ou à CLI. Arquivos principais: `player.py` e `tests/test_player.py`.
+Objetivo: fornecer navegação reversível sem acoplar o histórico a Tkinter ou à CLI. Arquivos principais: `memory_simulator/application/player.py` e `tests/test_player.py`.
 
 ### US-16 — Preparar roteiro e avançar um comando
 
@@ -366,7 +366,7 @@ Objetivo: fornecer navegação reversível sem acoplar o histórico a Tkinter ou
 
 ## E6 — Interface visual
 
-Objetivo: apresentar memória e alterações com todos os controles exigidos. Arquivos principais: `visual.py` e `memory_canvas.py`. O aceite inclui inspeção visual; zoom e rolagem no Canvas são extras fora deste backlog obrigatório.
+Objetivo: apresentar memória e alterações com todos os controles exigidos. Arquivos principais: `memory_simulator/presentation/visual.py` e `memory_simulator/presentation/memory_canvas.py`. O aceite inclui inspeção visual; zoom e rolagem no Canvas são extras fora deste backlog obrigatório.
 
 ### US-19 — Abrir roteiro e inspecionar o mapa completo
 

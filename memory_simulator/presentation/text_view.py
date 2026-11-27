@@ -1,6 +1,6 @@
 """Formatação textual de snapshots e estatísticas, sem alterar o núcleo."""
 
-from .model import MemoryState, Statistics
+from ..core.model import MemoryState, Statistics
 
 
 def format_stats(statistics: Statistics) -> str:
