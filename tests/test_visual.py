@@ -229,6 +229,57 @@ class WindowLogicTests(unittest.TestCase):
             window.load_path(path)
         self.assertEqual(window.details_text.value, "Nenhuma alteração neste passo.")
         self.assertEqual(window.cursor_text.value, "Ponteiro Next Fit: —")
+        self.assertEqual(window.blocks.rows, [])
+        self.assertEqual(window.stats_text.value, "Memória não inicializada")
+        self.assertEqual(window.step_text.value, "Passo 0 de 1")
+        self.assertEqual(window.advance_button.state, "normal")
+        self.assertEqual(window.back_button.state, "disabled")
+
+    def test_manual_controls_restore_id_cursor_panels_and_stop_at_limits(self):
+        window = self.make_window()
+        window.player.load_script(
+            "init 16\nalloc 8 next\nalloc 8 next\nfreeid 1\nalloc 4 next\n"
+        )
+        window.refresh()
+        self.assertEqual(window.back_button.state, "disabled")
+        self.assertEqual(window.restart_button.state, "disabled")
+        self.assertEqual(window.advance_button.state, "normal")
+        window.back()
+        self.assertEqual(window.step_text.value, "Passo 0 de 5")
+
+        for _ in range(3):
+            window.advance()
+        self.assertEqual(window.player.state.next_fit_cursor, 16)
+        self.assertEqual(window.player.state.next_id, 3)
+        window.back()
+        self.assertEqual(window.step_text.value, "Passo 2 de 5")
+        self.assertEqual(window.command_text.value, "Comando: alloc 8 next")
+        self.assertEqual(window.cursor_text.value, "Ponteiro Next Fit: @8")
+        self.assertEqual(window.player.state.next_id, 2)
+        self.assertIn("Ocupado: 8 bytes", window.stats_text.value)
+        window.advance()
+        self.assertEqual(window.player.state.next_fit_cursor, 16)
+        for _ in range(2):
+            window.advance()
+        self.assertEqual(window.step_text.value, "Passo 5 de 5")
+        self.assertEqual(window.advance_button.state, "disabled")
+        final_state = window.player.state
+        window.advance()
+        self.assertIs(window.player.state, final_state)
+        self.assertEqual(window.cursor_text.value, "Ponteiro Next Fit: @4")
+        self.assertIn("Bloco criado: ID 3 @0 +4B", window.details_text.value)
+
+        window.restart()
+        self.assertEqual(window.step_text.value, "Passo 0 de 5")
+        self.assertIsNone(window.player.state)
+        self.assertEqual(window.blocks.rows, [])
+        self.assertEqual(window.stats_text.value, "Memória não inicializada")
+        self.assertEqual(window.details_text.value, "Nenhuma alteração neste passo.")
+        self.assertEqual(window.back_button.state, "disabled")
+        window.advance()
+        window.advance()
+        self.assertEqual(window.player.state.next_id, 2)
+        self.assertEqual(window.player.state.next_fit_cursor, 8)
 
     def test_bad_file_preserves_current_player_and_reports_error(self):
         window = self.make_window()

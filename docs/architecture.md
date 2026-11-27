@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: US-01 a US-20 implementam núcleo, CLI, `Player` reversível e janela visual com mapa completo, rastreio, ponteiro e métricas. Reprodução automática continua planejada.
+Estado: US-01 a US-21 implementam núcleo, CLI, `Player` reversível e janela visual com mapa completo, rastreio, ponteiro, métricas e controles manuais. Reprodução automática continua planejada.
 
 ## 1. Objetivo e limites
 
@@ -96,9 +96,11 @@ Ao carregar um roteiro visual, o parser verifica **todas as linhas** antes de in
 
 `step_view.describe_step()` apresenta a ordem dos buracos examinados, o buraco escolhido, o bloco anterior liberado, os vizinhos unidos, destinos do `defrag` e custos. `memory_canvas.draw_memory()` usa os intervalos do `OperationResult` para contornar o buraco escolhido e o novo bloco, o buraco final e os intervalos anteriores da liberação, e origens e destinos dos movimentos. O ponteiro Next Fit aparece na régua e numericamente, inclusive em `total_size`. Falhas exibem a mensagem do núcleo e indicam ausência de alteração, sem contorno de transição. Voltar, reiniciar e trocar roteiro derivam novamente os destaques do resultado do passo atual. A UI não implementa regras de alocação.
 
+Os botões `Avançar`, `Voltar` e `Reiniciar` chamam apenas os métodos do `Player` e em seguida atualizam todos os painéis por `refresh()`. O índice determina quais botões ficam disponíveis. Uma tentativa de avanço no fim ou de volta no início não muda o snapshot. A troca de arquivo validado e o reinício recolocam contador, mapa, métricas e rastreio no passo zero; falha no carregamento preserva o estado anterior.
+
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização atual. O núcleo e a interface textual estão implementados até US-15; `memory_simulator/application/player.py` cobre US-16 a US-18; `memory_simulator/presentation/memory_canvas.py`, `memory_simulator/presentation/step_view.py`, `memory_simulator/presentation/visual.py` e `tests/test_visual.py` cobrem US-19 e US-20. Reprodução automática segue pendente.
+Os caminhos abaixo descrevem a organização atual. O núcleo e a interface textual estão implementados até US-15; `memory_simulator/application/player.py` cobre US-16 a US-18; `memory_simulator/presentation/memory_canvas.py`, `memory_simulator/presentation/step_view.py`, `memory_simulator/presentation/visual.py` e `tests/test_visual.py` cobrem US-19 a US-21. Reprodução automática segue pendente.
 
 | Arquivo | Função |
 | --- | --- |

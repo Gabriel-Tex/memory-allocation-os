@@ -406,6 +406,8 @@ Objetivo: apresentar memória e alterações com todos os controles exigidos. Ar
 
 ### US-21 — Usar controles manuais na janela
 
+**Estado:** concluída. **Evidência:** os botões já estavam ligados ao `Player` desde US-19; `python -m unittest discover -s tests -v` (71 testes) confirma limites, estados de botões, restauração de ID/ponteiro, contador, comando, métricas e rastreio, além da limpeza no reinício e na troca de arquivo em `tests/test_visual.py`. Em Tkinter real, no display virtual temporário e janela de `720×520`, os botões foram acionados por `invoke()`: avanço, volta e repetição recuperaram o ponteiro `@16`/`@8`, o último avanço desabilitou o botão, e reiniciar voltou ao passo zero. Rótulos e painéis permaneceram visíveis. O ambiente padrão não inclui Tkinter; a inspeção usou bibliotecas temporárias em `/tmp`.
+
 **História e descrição:** como estudante, quero avançar, voltar e reiniciar por controles visíveis para explorar o roteiro no meu ritmo.
 
 **Dependências:** US-17 a US-20.
