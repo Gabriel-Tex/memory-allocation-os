@@ -12,7 +12,7 @@ Os IDs são estáveis. A ordem abaixo é a recomendada para implementação; as 
 | 2 | E2 — Compactação | Reorganizar memória com os três modos e informar custo | US-01 a US-03 |
 | 3 | E3 — Comandos compartilhados | Interpretar e despachar comandos sem histórico | Parser independente; despacho usa E1/E2 conforme a operação |
 | 4 | E4 — Interface textual | Executar CLI interativa e roteiros, com mapa e estatísticas | E1 e E3; E2 para disponibilizar todos os comandos |
-| 5 | E5 — Histórico visual | Executar roteiro de forma reversível, sem depender de Tkinter | E3; operações de E1/E2 conforme o roteiro |
+| 5 | E5 — Histórico visual | Executar roteiro de forma reversível, sem depender da biblioteca gráfica | E3; operações de E1/E2 conforme o roteiro |
 | 6 | E6 — Interface visual | Escolher roteiro, inspecionar passos e controlar reprodução | E5; resultados e métricas de E1/E2 |
 | 7 | E7 — Comparação e entrega | Demonstrar algoritmos, verificar integração e preparar entrega | E1 a E6 |
 
@@ -22,7 +22,7 @@ E2 e o parser de E3 podem avançar independentemente depois de definidos os cont
 
 Estes critérios se aplicam a todas as histórias, além dos critérios específicos:
 
-- Respeitar Python 3.9+, biblioteca padrão e pacote `memory_simulator/` na raiz. CLI e GUI usam o mesmo núcleo e parser. Tkinter só é necessário para o modo visual.
+- Respeitar Python 3.10+ e o pacote `memory_simulator/` na raiz. CLI e GUI usam o mesmo núcleo e parser; o PySide6-Essentials é dependência apenas do modo visual.
 - Preservar as invariantes de blocos e estado definidas na arquitetura. Erros esperados não alteram memória, próximo ID ou ponteiro. Leituras não alteram estado.
 - Manter comentários e docstrings suficientes para explicar contratos, decisões e algoritmos. Usar português técnico claro, com exemplos concretos e sem texto genérico.
 - Verificar os critérios com testes de comportamento nos arquivos previstos pela arquitetura; registrar verificações manuais quando houver interface gráfica. Um critério que ainda falha mantém a história pendente.
@@ -276,7 +276,7 @@ Objetivo: entregar um modo de uso completo no terminal, sem instalação obrigat
 
 ### US-14 — Executar uma sessão interativa após o clone
 
-**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` executa `python -m memory_simulator cli` em subprocesso com o exemplo oficial, verifica `--help`, falha de alocação literal, `defrag`, continuidade após erro, interrupção e nova sessão vazia em `tests/test_cli.py`. A CLI não importa Tkinter.
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` executa `python -m memory_simulator cli` em subprocesso com o exemplo oficial, verifica `--help`, falha de alocação literal, `defrag`, continuidade após erro, interrupção e nova sessão vazia em `tests/test_cli.py`. A CLI não importa PySide6.
 
 **História e descrição:** como avaliador, quero abrir a CLI diretamente da raiz do projeto para testar os comandos sem preparar um pacote instalado.
 
@@ -286,8 +286,8 @@ Objetivo: entregar um modo de uso completo no terminal, sem instalação obrigat
 
 **Critérios de aceite:**
 
-- Em Python 3.9+, `python -m memory_simulator cli` abre o terminal interativo a partir da raiz sem instalação nem `PYTHONPATH`; `--help` informa os modos disponíveis.
-- O modo textual funciona sem importar/inicializar Tkinter; os comandos obrigatórios estão acessíveis e erros de usuário não encerram a sessão com traceback.
+- Em Python 3.10+, `python -m memory_simulator cli` abre o terminal interativo a partir da raiz sem instalação nem `PYTHONPATH`; `--help` informa os modos disponíveis.
+- O modo textual funciona sem importar/inicializar PySide6; os comandos obrigatórios estão acessíveis e erros de usuário não encerram a sessão com traceback.
 - Falha de alocação exibe a mensagem exata do enunciado, com os valores do estado; `defrag` exibe quantidade de blocos movidos e bytes deslocados.
 - A sessão pode encerrar por fim de entrada ou interrupção do usuário sem traceback; uma nova execução começa sem memória inicializada.
 
@@ -311,7 +311,7 @@ Objetivo: entregar um modo de uso completo no terminal, sem instalação obrigat
 
 ## E5 — Histórico visual
 
-Objetivo: fornecer navegação reversível sem acoplar o histórico a Tkinter ou à CLI. Arquivos principais: `memory_simulator/application/player.py` e `tests/test_player.py`.
+Objetivo: fornecer navegação reversível sem acoplar o histórico à biblioteca gráfica ou à CLI. Arquivos principais: `memory_simulator/application/player.py` e `tests/test_player.py`.
 
 ### US-16 — Preparar roteiro e avançar um comando
 
@@ -366,7 +366,7 @@ Objetivo: fornecer navegação reversível sem acoplar o histórico a Tkinter ou
 
 ## E6 — Interface visual
 
-Objetivo: apresentar memória e alterações com todos os controles exigidos. Arquivos principais: `memory_simulator/presentation/visual.py` e `memory_simulator/presentation/memory_canvas.py`. O aceite inclui inspeção visual; zoom e rolagem no Canvas são extras fora deste backlog obrigatório.
+Objetivo: apresentar memória e alterações com todos os controles exigidos. Arquivos principais: `memory_simulator/presentation/visual.py` e `memory_simulator/presentation/memory_canvas.py`. US-19 a US-22 registram a primeira entrega em Tkinter; a US-25 documenta a interface PySide6 atual. O aceite inclui inspeção visual; zoom permanece fora do escopo obrigatório.
 
 ### US-19 — Abrir roteiro e inspecionar o mapa completo
 
@@ -462,7 +462,7 @@ Objetivo: tornar os comportamentos demonstráveis e entregar os dois modos docum
 
 ### US-24 — Entregar projeto executável e documentado
 
-**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` passou com 80 testes em Python 3.12 e Python 3.9. Uma cópia limpa formada apenas por arquivos versionados foi montada somente para leitura em contêiner Python 3.9 sem rede: testes, `--help`, `cli` e `run examples/nextfit.cmd` terminaram com código zero, sem instalação. A janela Tkinter real foi conferida em display virtual temporário a `720×520`: os 26 passos de `defrag.cmd` exibiram custos, falha de alocação, coalescência, estatísticas e rótulos visíveis; as verificações de US-19 a US-23 registram mapa, destaques, controles, temporização e carregamento dos outros roteiros. O Python padrão deste ambiente não inclui Tkinter; a inspeção gráfica usou bibliotecas temporárias em `/tmp`. README, arquitetura, decisões, AGENTS e matriz de cobertura foram revisados; `git ls-files` confirmou os PDFs de `context/` e nenhum cache, ambiente ou log versionado. `.gitignore` cobre também arquivos temporários de edição.
+**Estado:** concluída na entrega original. **Evidência histórica:** `python -m unittest discover -s tests -v` passou com 80 testes em Python 3.12 e Python 3.9. Uma cópia limpa formada apenas por arquivos versionados foi montada somente para leitura em contêiner Python 3.9 sem rede: testes, `--help`, `cli` e `run examples/nextfit.cmd` terminaram com código zero, sem instalação. A janela Tkinter real foi conferida em display virtual temporário a `720×520`: os 26 passos de `defrag.cmd` exibiram custos, falha de alocação, coalescência, estatísticas e rótulos visíveis; as verificações de US-19 a US-23 registram mapa, destaques, controles, temporização e carregamento dos outros roteiros. O Python padrão deste ambiente não inclui Tkinter; a inspeção gráfica usou bibliotecas temporárias em `/tmp`. README, arquitetura, decisões, AGENTS e matriz de cobertura foram revisados; `git ls-files` confirmou os PDFs de `context/` e nenhum cache, ambiente ou log versionado. `.gitignore` cobre também arquivos temporários de edição.
 
 **História e descrição:** como avaliador, quero obter o código, executar ambos os modos e entender as decisões de implementação para analisar o atendimento ao trabalho.
 
@@ -472,12 +472,31 @@ Objetivo: tornar os comportamentos demonstráveis e entregar os dois modos docum
 
 **Critérios de aceite:**
 
-- Na versão mínima Python 3.9, os testes passam e os modos CLI/roteiro executam da raiz sem instalação. A GUI executa com Tk disponível; o README explica como verificar esse pré-requisito.
+- Na versão mínima atual Python 3.10, os modos CLI/roteiro executam da raiz sem instalação. A GUI executa com PySide6-Essentials instalado; o README explica a venv e esse pré-requisito. A evidência histórica acima registra a entrega anterior em Python 3.9 e Tkinter.
 - O README apresenta os comandos reais dos três modos, sintaxe dos comandos, seleção/carregamento de arquivo, intervalo decimal, exemplos e comando de execução da suíte (`python -m unittest discover -s tests`).
 - O código está comentado para análise, e `implementation-decisions.md` descreve as classes, os campos de controle dos blocos, estruturas de dados e decisões efetivamente implementadas, incluindo padrões adotados quando aplicáveis.
 - Arquitetura, AGENTS, README, decisões e backlog estão coerentes com os arquivos e comportamentos reais; não apresentam features planejadas como entregues. `context/` permanece intacto.
 - As verificações automatizadas e a inspeção manual dos controles, destaques, escala e mensagens são registradas neste backlog junto ao estado das histórias. Não há critério obrigatório pendente na matriz de cobertura abaixo.
 - O `.gitignore` exclui ambientes locais, caches, logs e temporários, preservando fontes, documentação, testes e exemplos necessários à avaliação.
+
+### US-25 — Explorar a simulação em uma interface clara e didática
+
+**Estado:** concluída. **Evidência:** `QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v` passou com 75 testes em Python 3.12, incluindo mapa proporcional, seleção sincronizada de blocos estreitos, orientação inicial, arquivos válidos/inválidos, histórico, rastreio e temporização Qt. A janela PySide6 foi inspecionada em `1180×780` e `720×520` com o exemplo oficial de 64 bytes e um roteiro de 10.000 bytes com 80 blocos. Em tamanho padrão, mapa, lista, estatísticas, explicação e controles permanecem visíveis; em tamanho reduzido, o conteúdo rola e os controles seguem acessíveis. Uma venv temporária contendo apenas `PySide6-Essentials==6.12.0` e `shiboken6` também passou nos 75 testes e abriu `run_visual(Path("examples/nextfit.cmd"))`. Sem PySide6, a suíte passou com oito testes gráficos ignorados, e `python -m memory_simulator visual` mostrou a instrução de instalação. A CLI continua executável sem PySide6.
+
+**História e descrição:** como estudante, quero entender como iniciar o roteiro e identificar rapidamente o efeito de cada comando para acompanhar a alocação sem procurar informações espalhadas pela janela.
+
+**Dependências:** US-19 a US-22.
+
+**Passo a passo:** migrar a apresentação para Qt; organizar orientação, progresso, mapa, métricas, lista, rastreio e controles; conectar seleção de blocos; adaptar agendamento e testes; inspecionar tamanhos e roteiros diferentes.
+
+**Critérios de aceite:**
+
+- O estado vazio explica como abrir, executar e inspecionar; o roteiro carregado mostra o próximo comando e o progresso antes de executar `init`.
+- Os botões usam rótulos explícitos e ficam agrupados por navegação e reprodução; controles impossíveis são desabilitados e permanecem acessíveis em janela estreita.
+- O mapa mantém escala integral, cores por ID, buracos distintos, ponteiro e contornos do resultado. Lista e mapa compartilham a seleção, permitindo inspecionar ID, limites e tamanho mesmo em blocos estreitos.
+- Comando, mensagem, estatísticas e rastreio acompanham o snapshot atual. Falha de operação não altera mapa; arquivo inválido preserva roteiro e passo.
+- Reprodução aceita vírgula/ponto, mantém um temporizador, pausa antes de ação manual e termina no último passo. A CLI não carrega a dependência gráfica.
+- README, arquitetura, decisões e AGENTS descrevem a janela atual, sua venv e a versão mínima atual de Python; os registros históricos das histórias anteriores continuam identificáveis.
 
 ## Matriz de cobertura do trabalho
 
@@ -493,13 +512,14 @@ Objetivo: tornar os comportamentos demonstráveis e entregar os dois modos docum
 | CLI interativa e execução do mesmo roteiro | US-11 a US-15 | Execução dos comandos e arquivos pelos dois caminhos |
 | Filtragem de comentários, brancos, show e stats | US-11, US-16 | Contagem de sete passos no exemplo oficial |
 | Escolha de arquivo e validação antes do visual | US-11, US-18, US-19 | Arquivo válido, inválido e seleção cancelada |
-| Mapa visual completo, régua, cores, identificação, métricas e passo | US-19 | Inspeção visual com memória pequena e grande |
+| Mapa visual completo, régua, cores, identificação, métricas e passo | US-19, US-25 | Inspeção visual com memória pequena e grande |
 | Mudanças, coalescência, busca, movimentos e erro | US-20 | Inspeção dos rastreios, falhas e destaques |
 | Avançar, voltar e restaurar IDs/ponteiro | US-16, US-17, US-21 | Testes de snapshots e operação pelos botões |
 | Reiniciar ao estado anterior ao primeiro comando | US-18, US-21 | Teste de passo zero e repetição do roteiro |
 | Reprodução decimal, pausa, parada no fim e ação manual | US-22 | Testes do agendamento e inspeção dos controles |
 | Comparação dos quatro algoritmos | US-05, US-06, US-23 | Variantes reproduzíveis do mesmo cenário |
-| Código comentado, decisões e README para os dois modos | Critérios comuns, US-24 | Revisão de código e execução das instruções |
-| Python 3.9, execução sem instalar, Session/Player separados | US-12, US-14, US-17, US-24 | Testes e execução na versão mínima |
+| Interface didática, seleção entre mapa e lista e controles organizados | US-25 | Testes Qt e inspeção em janelas padrão e reduzida |
+| Código comentado, decisões e README para os dois modos | Critérios comuns, US-24, US-25 | Revisão de código e execução das instruções |
+| Python 3.10+, CLI sem instalação e GUI opcional, Session/Player separados | US-12, US-14, US-17, US-24, US-25 | Testes do núcleo e da GUI com dependência gráfica |
 
-As 24 histórias e seus critérios comuns e específicos estão aceitos. A evidência de cada entrega permanece registrada acima; zoom não integra o escopo obrigatório.
+As 25 histórias e seus critérios comuns e específicos estão aceitos. A evidência da interface Tkinter permanece como registro histórico; a US-25 descreve a versão atual em PySide6. Zoom não integra o escopo obrigatório.

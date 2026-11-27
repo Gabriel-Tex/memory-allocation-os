@@ -4,27 +4,41 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-US-01 a US-24 estão concluídas: o repositório entrega núcleo, CLI, janela visual, roteiros de demonstração e documentação de implementação. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Nele, `core/` contém as regras de memória, `application/` interpreta e executa comandos, e `presentation/` contém a CLI e a janela Tkinter. `__main__.py` mantém a execução sem instalação. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+US-01 a US-25 estão concluídas: o repositório entrega núcleo, CLI, janela visual, roteiros de demonstração e documentação de implementação. O projeto usa Python 3.10+ e o pacote `memory_simulator/` na raiz. Nele, `core/` contém as regras de memória, `application/` interpreta e executa comandos, e `presentation/` contém a CLI e a janela PySide6. `__main__.py` mantém a execução da CLI sem instalação. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 ## Preparar o ambiente
 
-É necessário Python **3.9 ou mais recente**. O simulador usa apenas a biblioteca padrão: não há instalação com `pip`, `requirements.txt` ou `pyproject.toml`. Execute os comandos abaixo **na raiz do repositório**, onde estão `memory_simulator/` e `examples/`. Confira o interpretador com:
+É necessário Python **3.10 ou mais recente** para a CLI; a versão fixada do PySide6 atende Python **3.10 a 3.15** para a GUI. Execute os comandos abaixo **na raiz do repositório**, onde estão `memory_simulator/`, `requirements-gui.txt` e `examples/`. Confira o interpretador com:
 
 ```sh
 python3 --version
 ```
 
-### Tkinter para a janela gráfica
+### CLI sem dependências externas
 
-A CLI funciona sem Tkinter. Para a janela, o **mesmo Python usado para executar o projeto** precisa conseguir importar Tkinter, e o computador precisa de uma sessão gráfica. No Linux Mint, Ubuntu ou Debian com o Python fornecido pela distribuição:
+A CLI e o núcleo usam somente a biblioteca padrão. Para executá-los, não é preciso criar uma venv, instalar o pacote, configurar `PYTHONPATH` nem instalar dependências com `pip`. Basta usar `python3 -m memory_simulator cli` ou `python3 -m memory_simulator run ARQUIVO` na raiz do repositório.
+
+### Interface gráfica com PySide6
+
+A interface usa **PySide6-Essentials 6.12.0**, fixado em `requirements-gui.txt`. Essa distribuição contém os módulos Qt Core, Gui e Widgets usados pela janela, sem os módulos WebEngine e PDF. Use uma venv para isolar a dependência do Python do sistema. Em Linux e macOS:
 
 ```sh
-sudo apt update
-sudo apt install python3-tk
-python3 -m tkinter
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-gui.txt
+python -c "from PySide6.QtWidgets import QApplication; print('PySide6 pronto')"
 ```
 
-O último comando deve abrir uma pequena janela de teste. Se aparecer `No module named tkinter`, confira qual Python está em uso com `which python3` e instale o pacote Tk correspondente a ele. Se o módulo importar, mas a janela não abrir por falta de display, execute em uma sessão gráfica. Em Windows e macOS, verifique o Python escolhido com `python -m tkinter` antes de iniciar o simulador; a [documentação do Python](https://docs.python.org/3/library/tkinter.html) descreve esse teste.
+No Windows PowerShell:
+
+```powershell
+py -3.10 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-gui.txt
+python -c "from PySide6.QtWidgets import QApplication; print('PySide6 pronto')"
+```
+
+Se seu Python no Windows tiver outra versão 3.10+, ajuste o seletor `py -3.10`. A venv fica em `.venv/`, que está no `.gitignore`; ative-a em cada novo terminal antes de usar a GUI. A instalação pelo `pip` inclui os binários Qt necessários, mas a janela ainda precisa de uma sessão gráfica. **Tkinter não é usado.**
 
 ## Executar a CLI
 
@@ -66,26 +80,32 @@ Os roteiros são arquivos UTF-8 com um comando por linha. Linhas vazias e coment
 
 ## Executar a interface gráfica
 
-Depois de confirmar que `python3 -m tkinter` abre a janela de teste, inicie com o seletor de roteiro ou informe um arquivo inicial:
+Com a venv ativa, abra a janela vazia ou já carregue um arquivo:
 
 ```sh
-python3 -m memory_simulator visual
-python3 -m memory_simulator visual examples/nextfit.cmd
+python -m memory_simulator visual
+python -m memory_simulator visual examples/nextfit.cmd
 ```
 
-O botão **Abrir roteiro…** permite trocar o arquivo sem reiniciar o programa. Cada `init`, `alloc`, `freeid`, `freeaddr` ou `defrag` conta como um passo visual; `show` e `stats` são ignorados porque mapa e estatísticas já estão na tela. **Avançar** executa um passo, **Voltar** restaura o estado completo (inclusive IDs e ponteiro Next Fit) e **Reiniciar** volta ao passo zero, anterior ao primeiro `init`.
+O fluxo da janela tem três partes:
 
-Para reprodução automática, informe o intervalo em segundos (`0,5` ou `0.5`, por exemplo) e clique em **Reproduzir**. **Pausar** interrompe antes do próximo passo; avançar, voltar, reiniciar, trocar roteiro e fechar a janela também cancelam o agendamento. A reprodução para ao fim do arquivo. A janela mostra o mapa completo, a escala, os blocos e buracos, o ponteiro, as métricas e o rastreio da alteração atual, inclusive falhas.
+1. **Abrir roteiro:** clique em **Abrir roteiro** e escolha um arquivo `.cmd` ou `.txt`. O caminho aparece no topo, junto com o próximo comando. Um roteiro inválido mostra o erro e preserva o arquivo e o passo atuais.
+2. **Executar:** clique em **Próximo passo** para executar um comando; **Passo anterior** restaura o snapshot completo, inclusive IDs e ponteiro Next Fit. **Reiniciar roteiro** volta ao passo zero, antes do primeiro `init`. O contador e a barra mostram o progresso.
+3. **Inspecionar:** o mapa mostra a memória inteira, a escala de endereços e o ponteiro. A lista à direita mostra cada ID ou buraco, início e tamanho. Clique em um bloco no mapa ou na lista para destacar o mesmo intervalo e ler seus limites; passe o cursor sobre o mapa para ver uma dica. A área **O que aconteceu neste passo** mostra o comando, a mensagem do simulador e o rastreio da busca, coalescência ou compactação.
+
+Cada `init`, `alloc`, `freeid`, `freeaddr` ou `defrag` conta como um passo visual; `show` e `stats` não contam porque mapa e estatísticas já aparecem na tela. Cores por ID e textura distinguem blocos ocupados e livres. Contornos e a legenda identificam o buraco escolhido, a alocação, a liberação e os movimentos.
+
+Para reprodução automática, informe o intervalo em segundos (`0,5` ou `0.5`, por exemplo) e clique em **Reproduzir**. **Pausar** interrompe antes do próximo passo; avançar, voltar, reiniciar, trocar roteiro e fechar a janela também cancelam o agendamento. A reprodução para ao fim do arquivo. Em janelas estreitas, os controles passam para duas linhas e os painéis podem ser rolados sem esconder os botões.
 
 ## Verificar a instalação
 
-Da raiz do repositório, a suíte automatizada usa somente `unittest`:
+Da raiz do repositório, com a venv gráfica ativa, execute todos os testes, inclusive os da janela Qt sem display:
 
 ```sh
-python3 -m unittest discover -s tests -v
+python -m unittest discover -s tests -v
 ```
 
-Para conferir os dois modos com o mesmo roteiro, execute `python3 -m memory_simulator run examples/nextfit.cmd` e `python3 -m memory_simulator visual examples/nextfit.cmd`. A janela requer Tkinter; os testes e a CLI não requerem.
+Sem PySide6, os testes gráficos são ignorados e a CLI continua funcionando. Para conferir os dois modos com o mesmo roteiro, execute `python -m memory_simulator run examples/nextfit.cmd` e `python -m memory_simulator visual examples/nextfit.cmd`. O modo visual informa o comando de instalação quando a dependência falta.
 
 ## Roteiros de demonstração
 
@@ -155,4 +175,4 @@ player.restart()  # passo zero, sem memória inicializada
 
 Para substituir o roteiro no `Player`, use `player.load_file(Path("examples/primeiro-exemplo.cmd"))` depois de importar `Path` de `pathlib`. Passar `None` representa seleção cancelada; erro de leitura ou sintaxe deixa o roteiro e o passo atuais intactos.
 
-As [24 histórias de usuário](docs/user-stories.md) estão concluídas. O backlog registra os critérios, testes e inspeções realizados em cada etapa.
+As [25 histórias de usuário](docs/user-stories.md) estão concluídas. O backlog registra os critérios, testes e inspeções realizados em cada etapa.

@@ -24,20 +24,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     elif args.mode == "run":
         return run_script(args.file)
     elif args.mode == "visual":
-        # Importação tardia mantém CLI e testes do núcleo independentes de Tk.
+        # A dependência gráfica é carregada apenas para este modo.
         try:
-            import tkinter as tk
-            from .presentation.visual import run_visual
+            from PySide6 import QtWidgets  # noqa: F401
         except ImportError:
-            print("Erro: o modo visual requer Python com Tkinter instalado.", file=sys.stderr)
+            print("Erro: o modo visual requer PySide6. Instale com "
+                  "'python -m pip install -r requirements-gui.txt'.", file=sys.stderr)
             return 1
-        try:
-            return run_visual(args.file)
-        except tk.TclError as error:
-            # Tk pode estar instalado mesmo sem servidor gráfico disponível.
-            print("Erro: não foi possível abrir a janela visual: {}".format(error),
-                  file=sys.stderr)
-            return 1
+        from .presentation.visual import run_visual
+        return run_visual(args.file)
     return 0
 
 

@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: US-01 a US-24 concluídas; núcleo, CLI, janela visual, roteiros e documentação de entrega estão implementados.
+Estado: US-01 a US-25 concluídas; núcleo, CLI, janela visual PySide6, roteiros e documentação de entrega estão implementados.
 
 ## 1. Objetivo e limites
 
@@ -11,7 +11,7 @@ O modelo é deliberadamente o de **alocação contígua de tamanho variável** p
 ## 2. Organização e fluxo
 
 ```text
-CLI interativa / roteiro                  Janela visual (Tkinter)
+CLI interativa / roteiro                  Janela visual (PySide6)
           │                                         │
           │                                         ▼
           │                                Player (histórico)
@@ -30,13 +30,13 @@ CLI interativa / roteiro                  Janela visual (Tkinter)
                   estado de memória por blocos
 ```
 
-O núcleo conhece apenas blocos, endereços, políticas de escolha e resultados. Não imprime, abre arquivos nem depende de Tkinter. O parser converte texto em comandos tipados; `Session` os despacha sem guardar histórico. Apenas `Player`, usado pela interface visual, conserva estados e resultados para avançar e voltar. A CLI e a janela somente apresentam resultados e coletam ações do usuário. Essa separação impede divergências entre a simulação textual e a visual.
+O núcleo conhece apenas blocos, endereços, políticas de escolha e resultados. Não imprime, abre arquivos nem depende de PySide6. O parser converte texto em comandos tipados; `Session` os despacha sem guardar histórico. Apenas `Player`, usado pela interface visual, conserva estados e resultados para avançar e voltar. A CLI e a janela somente apresentam resultados e coletam ações do usuário. Essa separação impede divergências entre a simulação textual e a visual.
 
 O pacote permanece em `memory_simulator/` na raiz. `core/` reúne estado e operações; `application/` contém parser, despacho e histórico; `presentation/` contém CLI, formatação textual e janela. As dependências seguem da apresentação para a aplicação e o núcleo, e da aplicação para o núcleo. O núcleo não importa os outros subpacotes. `__init__.py` preserva os símbolos públicos do pacote; `__main__.py` seleciona o modo de uso. Os módulos internos usam seus novos caminhos, sem módulos de compatibilidade na raiz.
 
 ### Escolhas de Python
 
-O código usa Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para estados, blocos e resultados; `Enum` comum para algoritmos/opções; `typing.Optional` nas anotações opcionais; tuplas para expor estados somente para leitura; `argparse` para os modos de execução; `pathlib.Path` para roteiros; e `tkinter`/`ttk` para a janela. O intervalo decimal da reprodução automática usa `float` e aceita vírgula ou ponto. O pacote na raiz permite `python -m memory_simulator` após o clone, sem instalação ou ajuste de `PYTHONPATH`. A interface gráfica depende de Python com Tk disponível, conforme o README. Os testes usam `unittest`, sem dependência obrigatória de terceiros.
+O projeto usa Python 3.10+. O núcleo e a CLI permanecem na biblioteca padrão: `@dataclass(frozen=True)` para estados e resultados, `Enum` para algoritmos e opções, `argparse` para os modos e `pathlib.Path` para roteiros. O pacote na raiz permite `python -m memory_simulator` após o clone, sem instalar o projeto ou ajustar `PYTHONPATH`. A janela depende de `PySide6-Essentials==6.12.0` em `requirements-gui.txt`, carregado somente no modo `visual`. Os testes usam `unittest`; os da janela executam Qt com a plataforma `offscreen` quando a dependência está instalada.
 
 ### Representação da memória
 
@@ -88,26 +88,27 @@ Se nenhum buraco comportar o pedido, o resultado deve permitir à CLI exibir exa
 
 Ao carregar um roteiro visual, o parser verifica **todas as linhas** antes de iniciar a reprodução e informa linha e motivo de erro sintático. Erros de execução, como falta de espaço ou ID inexistente, são resultados do respectivo passo: aparecem na tela, deixam o estado intacto e podem ser desfeitos. Um roteiro válido começa com `init` antes de operações de memória, podendo conter outro `init` para reiniciar a simulação.
 
-`Player` filtra `show`/`stats`, mantém a lista de comandos executáveis, o índice do passo atual e registros `StepRecord` com resultado e snapshots imutáveis de antes/depois. `advance()` executa exatamente um comando por meio de `Session`, inclusive quando ele falha; no fim devolve `None`. `back()` restaura o snapshot anterior inteiro via `MemorySimulator.restore()`, recuperando blocos, total, próximo ID e ponteiro. Ao avançar de novo, o `Player` reutiliza resultado e snapshot registrados, sem recalcular o comando. `restart()` restaura o estado sem memória, zera índice e descarta resultados; `load_script()` e `load_file()` só substituem os comandos após leitura e validação completas. Seleção cancelada (`None`) e erros preservam o roteiro atual. A reprodução automática é controlada pela janela com `Tk.after`, sem threads: converte o texto com `float(texto.replace(',', '.'))`, rejeita valores não finitos ou menores/iguais a zero, e agenda no mínimo 1 ms. Mantém apenas um callback pendente, para no fim do roteiro e pausa antes de avanço/volta manuais, reinício, troca de arquivo ou fechamento.
+`Player` filtra `show`/`stats`, mantém a lista de comandos executáveis, o índice do passo atual e registros `StepRecord` com resultado e snapshots imutáveis de antes/depois. `advance()` executa exatamente um comando por meio de `Session`, inclusive quando ele falha; no fim devolve `None`. `back()` restaura o snapshot anterior inteiro via `MemorySimulator.restore()`, recuperando blocos, total, próximo ID e ponteiro. Ao avançar de novo, o `Player` reutiliza resultado e snapshot registrados, sem recalcular o comando. `restart()` restaura o estado sem memória, zera índice e descarta resultados; `load_script()` e `load_file()` só substituem os comandos após leitura e validação completas. Seleção cancelada (`None`) e erros preservam o roteiro atual. A reprodução automática é controlada pela janela com `QTimer`, sem threads: converte o texto com `float(texto.replace(',', '.'))`, rejeita valores não finitos ou menores/iguais a zero, e agenda no mínimo 1 ms. Mantém apenas um temporizador ativo, para no fim do roteiro e pausa antes de avanço/volta manuais, reinício, troca de arquivo ou fechamento.
 
 ## 5. Interface visual
 
-`memory_simulator/presentation/visual.py` abre uma janela Tkinter por `python -m memory_simulator visual [arquivo]`; sem caminho, abre o seletor. O `Player` preserva o roteiro anterior em falha de leitura ou sintaxe, que a janela mostra em diálogo. A janela já exibe comando, contador `passo/total`, botões `Avançar`, `Voltar` e `Reiniciar`, e estatísticas. `memory_simulator/presentation/memory_canvas.py` desenha o mapa proporcional de toda a memória com régua de endereços, preenchimento distinto para livre/ocupado e cor estável por ID. Rótulos cabem nos blocos largos; a lista lateral com rolagem mantém todos os IDs, endereços e tamanhos legíveis para blocos estreitos. Redimensionar redesenha o mapa sem alterar o estado. Zoom continua fora do MVP. Os controles `Reproduzir`, `Pausar` e o intervalo em segundos ficam em uma linha acima do mapa. O Canvas e a lista têm altura inicial menor para manter estatísticas e rastreio visíveis em `720×520`.
+`memory_simulator/presentation/visual.py` abre uma janela Qt por `python -m memory_simulator visual [arquivo]`. Sem arquivo, a tela inicial explica como abrir um roteiro, executar os passos e examinar o mapa. Com arquivo, exibe o caminho e o próximo comando sem executar o primeiro `init`. O `Player` valida o roteiro antes de substituí-lo; falhas de leitura e sintaxe aparecem em diálogo e mantêm o roteiro e o passo anteriores. O topo reúne arquivo e progresso, as estatísticas ficam em um painel próprio, mapa e lista ocupam a região central, e a explicação do passo fica ao lado do mapa. Navegação e reprodução permanecem acessíveis no rodapé; em janelas estreitas, os controles passam a duas linhas e o conteúdo pode ser rolado.
 
-`step_view.describe_step()` apresenta a ordem dos buracos examinados, o buraco escolhido, o bloco anterior liberado, os vizinhos unidos, destinos do `defrag` e custos. `memory_canvas.draw_memory()` usa os intervalos do `OperationResult` para contornar o buraco escolhido e o novo bloco, o buraco final e os intervalos anteriores da liberação, e origens e destinos dos movimentos. O ponteiro Next Fit aparece na régua e numericamente, inclusive em `total_size`. Falhas exibem a mensagem do núcleo e indicam ausência de alteração, sem contorno de transição. Voltar, reiniciar e trocar roteiro derivam novamente os destaques do resultado do passo atual. A UI não implementa regras de alocação.
+`MemoryCanvas` projeta todos os blocos do `MemoryState` na largura disponível, sem segunda memória por byte. A régua inclui zero e o fim exclusivo, com marcas intermediárias conforme o espaço. Cada ID recebe cor estável; buracos usam textura cinza. Blocos largos mostram ID, endereço e tamanho no mapa. Para blocos estreitos, a tabela sempre oferece esses dados; seleção de qualquer lado destaca o mesmo intervalo, mostra seus limites e permite inspecionar por dica ao passar o cursor. O ponteiro Next Fit é marcado na régua, inclusive quando coincide com `total_size`.
 
-Os botões `Avançar`, `Voltar` e `Reiniciar` chamam apenas os métodos do `Player` e em seguida atualizam todos os painéis por `refresh()`. O índice determina quais botões ficam disponíveis. Uma tentativa de avanço no fim ou de volta no início não muda o snapshot. A troca de arquivo validado e o reinício recolocam contador, mapa, métricas e rastreio no passo zero; falha no carregamento preserva o estado anterior.
+`step_view.describe_step()` apresenta a ordem de busca, o buraco escolhido, a liberação, a coalescência e os movimentos e custos de `defrag` com dados do `OperationResult`. O mapa contorna os intervalos antigos e novos registrados pelo núcleo: amarelo tracejado para buraco examinado ou unido, verde para alocação, rosa para liberação e roxo para movimento. Uma borda branca identifica seleção. Texto, textura e traçado complementam as cores. Falhas mostram a mensagem do núcleo e não recebem contorno de mudança. Avançar, voltar e reiniciar atualizam todos os painéis a partir do mesmo snapshot; a UI não implementa regras de alocação.
 
-`VisualWindow.play()` valida o intervalo, marca a reprodução como ativa e agenda um único callback para o próximo passo. O callback avança o `Player`, atualiza os painéis e agenda o passo seguinte somente se ainda houver comandos. `pause()` cancela o identificador retornado por `Tk.after`; os comandos manuais a chamam antes de alterar o passo. O fechamento também a chama antes de destruir os widgets. Um intervalo finito muito grande é limitado ao maior atraso representável com segurança pelo agendador; valores pequenos positivos são convertidos para pelo menos 1 ms.
+`VisualWindow.play()` valida o intervalo decimal e inicia um `QTimer` de disparo único. Cada disparo executa um passo e reprograma o temporizador somente se restarem comandos. `pause()` o interrompe; ações manuais, troca de arquivo e fechamento chamam essa rotina antes de modificar a tela. Os controles desabilitam ações impossíveis no início e no fim. Intervalos positivos menores que 1 ms usam 1 ms; valores finitos enormes são limitados ao maior atraso seguro do temporizador.
 
 ## 6. Arquivos do projeto
 
-Os caminhos abaixo descrevem a organização entregue. O núcleo e a interface textual cobrem US-01 a US-15; `memory_simulator/application/player.py` cobre US-16 a US-18; `memory_simulator/presentation/memory_canvas.py`, `memory_simulator/presentation/step_view.py`, `memory_simulator/presentation/visual.py` e `tests/test_visual.py` cobrem US-19 a US-22. `examples/` e `tests/test_examples.py` cobrem US-23. A verificação de execução e a documentação completam US-24.
+Os caminhos abaixo descrevem a organização entregue. O núcleo e a interface textual cobrem US-01 a US-15; `memory_simulator/application/player.py` cobre US-16 a US-18; `memory_simulator/presentation/memory_canvas.py`, `memory_simulator/presentation/step_view.py`, `memory_simulator/presentation/visual.py` e `tests/test_visual.py` cobrem US-19 a US-22 e a modernização da US-25. `examples/` e `tests/test_examples.py` cobrem US-23. A verificação de execução e a documentação de entrega completam US-24.
 
 | Arquivo | Função |
 | --- | --- |
-| `README.md` | Instruções de execução sem instalação obrigatória: CLI interativa e por roteiro, abertura da janela e exemplos de uso. |
+| `README.md` | Instruções da CLI sem instalação e da GUI com venv e dependência opcional, além do fluxo da janela e dos exemplos. |
 | `AGENTS.md` | Instruções para futuros agentes de desenvolvimento: fontes, requisitos obrigatórios, padrões de código, comentários, testes e atualização da documentação. |
+| `requirements-gui.txt` | Dependência Qt opcional e fixada para o modo visual; a CLI não a carrega. |
 | `.gitignore` | Exclui arquivos locais e gerados do versionamento, preservando fontes, roteiros e PDFs de referência. |
 | `docs/architecture.md` | Contratos, decisões e mapa dos componentes do projeto (este documento). |
 | `docs/implementation-decisions.md` | Registro das estruturas de dados, classes, escolhas de Python, regras de transição e critérios de validação. |
@@ -124,9 +125,9 @@ Os caminhos abaixo descrevem a organização entregue. O núcleo e a interface t
 | `memory_simulator/application/player.py` | Histórico e índice do roteiro visual; avança, volta e reinicia restaurando estados e resultados completos. |
 | `memory_simulator/presentation/text_view.py` | Formatação do mapa e das estatísticas em trechos de até 64 bytes, sem alterar estado. |
 | `memory_simulator/presentation/cli.py` | Laço interativo e execução textual de roteiros; expõe `show()` para formatar e exibir o estado; trata erros de uso. |
-| `memory_simulator/presentation/memory_canvas.py` | Desenho proporcional do mapa, régua, blocos, ponteiro e contornos de alteração no Canvas do Tkinter. |
+| `memory_simulator/presentation/memory_canvas.py` | Widget Qt para mapa proporcional, régua, ponteiro, contornos e seleção ligada à lista. |
 | `memory_simulator/presentation/step_view.py` | Texto do rastreio e das mudanças do passo a partir de `SessionResult`. |
-| `memory_simulator/presentation/visual.py` | Janela Tkinter, seleção de arquivo, controles manuais, reprodução via `Tk.after` e atualização dos painéis a partir do `Player`. |
+| `memory_simulator/presentation/visual.py` | Janela PySide6, seleção de arquivo, painéis, controles manuais e reprodução via `QTimer`. |
 | `examples/primeiro-exemplo.cmd` | Roteiro executável da sessão de 64 bytes do enunciado, com `show` e `stats`. |
 | `examples/nextfit.cmd` | Sete passos do exemplo oficial de Next Fit, incluindo a volta circular. |
 | `examples/defrag.cmd` | Recria o estado do enunciado antes de cada opção; acrescenta falha por fragmentação e coalescência. |
@@ -137,13 +138,11 @@ Os caminhos abaixo descrevem a organização entregue. O núcleo e a interface t
 | `tests/test_commands_session.py` | Parser, execução do mesmo roteiro pela CLI e pelo despacho compartilhado, validação de linhas e ausência de histórico na `Session`. |
 | `tests/test_player.py` | Ignorar `show`/`stats` no visual, avanço, volta, reinício e restauração exata de IDs e ponteiro. |
 | `tests/test_presentations.py` | Texto das duas linhas, quebra em 64 colunas, IDs com vários dígitos, estatísticas e conteúdo dos resultados usados pelo desenho visual. |
-| `tests/test_visual.py` | Desenho proporcional, régua e cores sem display; atualização dos painéis, seleção de arquivo e erros com widgets simulados. |
+| `tests/test_visual.py` | Testes Qt sem display do mapa, seleção sincronizada, painéis, arquivos, histórico e reprodução. |
 | `tests/test_examples.py` | Resultados oficiais dos roteiros, escolhas distintas e equivalência entre `Session`, CLI e `Player`. |
 
 As pastas `context/description/` e `context/slides/` permanecem como material de referência; não participam da execução.
 
 ## 7. Verificação da entrega
 
-A suíte é executada da raiz com `python -m unittest discover -s tests -v`. Os mesmos roteiros em `examples/` são aceitos por `run` e `visual`; `tests/test_examples.py` confere os exemplos do enunciado, os quatro encaixes e a equivalência entre `Session`, CLI e `Player`. A CLI foi executada sem instalação, e a janela foi inspecionada com Tkinter em um display virtual. A suíte também passou em Python 3.9, com o repositório montado somente para leitura em um contêiner sem rede.
-
-Os testes principais confirmam também memória totalmente livre/ocupada, coalescência dos dois lados, endereço interno inválido em `freeaddr`, Next Fit com ponteiro dentro de buraco ou em `total_size`, operações antes de `init`, reinit e `defrag` sem movimentos. A UI foi conferida com roteiro contendo falha de alocação, liberação com fusão e `defrag opt`, pois esses casos exigem mais do que comparar apenas o mapa final.
+A suíte é executada da raiz com `python -m unittest discover -s tests -v`. Os mesmos roteiros em `examples/` são aceitos por `run` e `visual`; `tests/test_examples.py` confere os exemplos do enunciado, os quatro encaixes e a equivalência entre `Session`, CLI e `Player`. A CLI segue executável sem instalação. Os testes visuais usam PySide6 em modo sem display e a janela foi inspecionada em tamanhos padrão e reduzido.
