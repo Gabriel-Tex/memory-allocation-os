@@ -7,6 +7,7 @@ from typing import Optional
 
 from ..application.commands import CommandSyntaxError
 from .memory_canvas import draw_memory
+from .step_view import describe_step
 from ..application.player import Player
 
 
@@ -24,6 +25,8 @@ class VisualWindow:
         self.step_text = tk.StringVar(value=self.player.status_text)
         self.command_text = tk.StringVar(value="Comando: —")
         self.message_text = tk.StringVar(value="Escolha um roteiro para começar.")
+        self.details_text = tk.StringVar(value="Nenhuma alteração neste passo.")
+        self.cursor_text = tk.StringVar(value="Ponteiro Next Fit: —")
         self.stats_text = tk.StringVar(value="Memória não inicializada")
 
         container = ttk.Frame(root, padding=12)
@@ -73,7 +76,10 @@ class VisualWindow:
             fill="x", pady=(10, 2)
         )
         ttk.Label(container, textvariable=self.message_text, anchor="w",
-                  wraplength=900).pack(fill="x", pady=(0, 8))
+                  wraplength=900).pack(fill="x", pady=(0, 4))
+        ttk.Label(container, textvariable=self.details_text, anchor="w",
+                  justify="left", wraplength=900).pack(fill="x", pady=(0, 4))
+        ttk.Label(container, textvariable=self.cursor_text, anchor="w").pack(fill="x", pady=(0, 8))
         ttk.Label(container, textvariable=self.stats_text, justify="left",
                   anchor="w").pack(fill="x")
         self.refresh()
@@ -81,7 +87,9 @@ class VisualWindow:
     def redraw_map(self) -> None:
         """Refaz o desenho proporcional após mudança de estado ou tamanho."""
 
-        draw_memory(self.canvas, self.player.state)
+        result = self.player.current_result
+        draw_memory(self.canvas, self.player.state,
+                    result.operation if result is not None else None)
 
     def refresh(self) -> None:
         """Atualiza todos os painéis a partir do snapshot e do passo atuais."""
@@ -91,6 +99,7 @@ class VisualWindow:
         self.command_text.set("Comando: {}".format(command.source.strip() if command else "—"))
         result = self.player.current_result
         self.message_text.set(result.message if result else "Escolha um roteiro ou avance um passo.")
+        self.details_text.set(describe_step(result))
 
         children = self.blocks.get_children()
         if children:
@@ -98,7 +107,9 @@ class VisualWindow:
         state = self.player.state
         if state is None:
             self.stats_text.set("Memória não inicializada")
+            self.cursor_text.set("Ponteiro Next Fit: —")
         else:
+            self.cursor_text.set("Ponteiro Next Fit: @{}".format(state.next_fit_cursor))
             for block in state.blocks:
                 label = "Livre" if block.id is None else "ID {}".format(block.id)
                 self.blocks.insert("", "end", values=(label, "@{}".format(block.start),

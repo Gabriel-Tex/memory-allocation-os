@@ -388,6 +388,8 @@ Objetivo: apresentar memória e alterações com todos os controles exigidos. Ar
 
 ### US-20 — Entender o que mudou em cada passo
 
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` (70 testes) verifica busca circular, buraco escolhido, contornos, ponteiro em `total_size`, liberação/coalescência, movimentos/custos, falha sem alteração e limpeza ao voltar, reiniciar e trocar roteiro em `tests/test_visual.py`. A janela Tkinter real foi executada em display virtual temporário no tamanho `720×520`: no passo 11 de 11, exibiu movimentos de ID 3 `@16 → @0`, ID 4 `@24 → @8`, custo de 12 bytes e ponteiro `@0`; voltar mostrou a liberação anterior e reiniciar limpou mapa e rastreio. O Python padrão deste ambiente não inclui Tkinter; a inspeção usou bibliotecas temporárias em `/tmp`, sem mudar o projeto.
+
 **História e descrição:** como estudante, quero ver a alteração e o motivo da escolha do buraco para distinguir os algoritmos além do mapa final.
 
 **Dependências:** US-19; rastreios de E1 e E2.

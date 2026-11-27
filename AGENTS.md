@@ -1,6 +1,6 @@
 # Instruções para desenvolvimento neste repositório
 
-Estado atual: US-01 a US-19 implementadas: núcleo em `memory_simulator/core/`, parser, `Session` e `Player` em `application/`, e CLI e janela Tkinter em `presentation/`. A janela tem seleção de roteiro, mapa proporcional, régua, lista de blocos, comando, passo e estatísticas. Destaques de mudanças e reprodução automática seguem `docs/user-stories.md`. Execute `python -m unittest discover -s tests -v` para verificar a etapa. O modo visual requer Tkinter no Python usado.
+Estado atual: US-01 a US-20 implementadas: núcleo em `memory_simulator/core/`, parser, `Session` e `Player` em `application/`, e CLI e janela Tkinter em `presentation/`. A janela tem seleção de roteiro, mapa proporcional, régua, lista de blocos, comando, passo, estatísticas, rastreio de alterações e ponteiro Next Fit. Reprodução automática segue `docs/user-stories.md`. Execute `python -m unittest discover -s tests -v` para verificar a etapa. O modo visual requer Tkinter no Python usado.
 
 ## Contexto e ordem das fontes
 

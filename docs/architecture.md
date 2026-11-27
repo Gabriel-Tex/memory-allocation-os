@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: US-01 a US-19 implementam núcleo, CLI, `Player` reversível e janela visual com mapa completo, régua, lista e métricas. Destaques de alterações e reprodução automática continuam planejados.
+Estado: US-01 a US-20 implementam núcleo, CLI, `Player` reversível e janela visual com mapa completo, rastreio, ponteiro e métricas. Reprodução automática continua planejada.
 
 ## 1. Objetivo e limites
 
@@ -94,11 +94,11 @@ Ao carregar um roteiro visual, o parser verifica **todas as linhas** antes de in
 
 `memory_simulator/presentation/visual.py` abre uma janela Tkinter por `python -m memory_simulator visual [arquivo]`; sem caminho, abre o seletor. O `Player` preserva o roteiro anterior em falha de leitura ou sintaxe, que a janela mostra em diálogo. A janela já exibe comando, contador `passo/total`, botões `Avançar`, `Voltar` e `Reiniciar`, e estatísticas. `memory_simulator/presentation/memory_canvas.py` desenha o mapa proporcional de toda a memória com régua de endereços, preenchimento distinto para livre/ocupado e cor estável por ID. Rótulos cabem nos blocos largos; a lista lateral com rolagem mantém todos os IDs, endereços e tamanhos legíveis para blocos estreitos. Redimensionar redesenha o mapa sem alterar o estado. Zoom continua fora do MVP. Os controles de reprodução automática e intervalo ainda serão acrescentados.
 
-O resultado da operação destacará o bloco alocado/liberado, buraco escolhido e examinados, fusões de buracos e deslocamentos do defrag, conforme o caso. A posição do ponteiro Next Fit será marcada na régua e exibida numericamente. A mensagem de falha de `alloc` ficará visível no passo correspondente. Mudanças serão identificadas também por texto ou contorno, para não depender apenas de cor. A UI redesenha a partir do estado e do resultado do passo; ela não implementa regras de alocação.
+`step_view.describe_step()` apresenta a ordem dos buracos examinados, o buraco escolhido, o bloco anterior liberado, os vizinhos unidos, destinos do `defrag` e custos. `memory_canvas.draw_memory()` usa os intervalos do `OperationResult` para contornar o buraco escolhido e o novo bloco, o buraco final e os intervalos anteriores da liberação, e origens e destinos dos movimentos. O ponteiro Next Fit aparece na régua e numericamente, inclusive em `total_size`. Falhas exibem a mensagem do núcleo e indicam ausência de alteração, sem contorno de transição. Voltar, reiniciar e trocar roteiro derivam novamente os destaques do resultado do passo atual. A UI não implementa regras de alocação.
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização atual. O núcleo e a interface textual estão implementados até US-15; `memory_simulator/application/player.py` cobre US-16 a US-18; `memory_simulator/presentation/memory_canvas.py`, `memory_simulator/presentation/visual.py` e `tests/test_visual.py` cobrem US-19. Destaques e reprodução automática seguem pendentes.
+Os caminhos abaixo descrevem a organização atual. O núcleo e a interface textual estão implementados até US-15; `memory_simulator/application/player.py` cobre US-16 a US-18; `memory_simulator/presentation/memory_canvas.py`, `memory_simulator/presentation/step_view.py`, `memory_simulator/presentation/visual.py` e `tests/test_visual.py` cobrem US-19 e US-20. Reprodução automática segue pendente.
 
 | Arquivo | Função |
 | --- | --- |
@@ -120,7 +120,8 @@ Os caminhos abaixo descrevem a organização atual. O núcleo e a interface text
 | `memory_simulator/application/player.py` | Histórico e índice do roteiro visual; avança, volta e reinicia restaurando estados e resultados completos. |
 | `memory_simulator/presentation/text_view.py` | Formatação do mapa e das estatísticas em trechos de até 64 bytes, sem alterar estado. |
 | `memory_simulator/presentation/cli.py` | Laço interativo e execução textual de roteiros; expõe `show()` para formatar e exibir o estado; trata erros de uso. |
-| `memory_simulator/presentation/memory_canvas.py` | Desenho proporcional do mapa, régua, blocos e cores no Canvas do Tkinter; ponteiro e destaques seguem planejados. |
+| `memory_simulator/presentation/memory_canvas.py` | Desenho proporcional do mapa, régua, blocos, ponteiro e contornos de alteração no Canvas do Tkinter. |
+| `memory_simulator/presentation/step_view.py` | Texto do rastreio e das mudanças do passo a partir de `SessionResult`. |
 | `memory_simulator/presentation/visual.py` | Janela Tkinter, seleção de arquivo, controles manuais e atualização dos painéis a partir do `Player`; reprodução automática segue planejada. |
 | `examples/primeiro-exemplo.cmd` | Roteiro executável da sessão de 64 bytes do enunciado, com `show` e `stats`. |
 | `tests/test_allocation.py` | Casos de escolha, empate, divisão de buraco, falha sem mutação e sem consumo de ID, Next Fit e sua volta circular. |

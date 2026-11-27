@@ -144,6 +144,8 @@ class WindowLogicTests(unittest.TestCase):
         window.step_text = FakeVariable()
         window.command_text = FakeVariable()
         window.message_text = FakeVariable()
+        window.details_text = FakeVariable()
+        window.cursor_text = FakeVariable()
         window.stats_text = FakeVariable()
         window.canvas = RecordingCanvas()
         window.blocks = FakeTree()
@@ -170,7 +172,63 @@ class WindowLogicTests(unittest.TestCase):
         self.assertEqual(window.advance_button.state, "disabled")
         window.canvas.width = 500
         window.redraw_map()
-        self.assertEqual(window.canvas.rectangles[-1][2], 476)
+        self.assertEqual(window.canvas.rectangles[1][2], 476)
+
+    def test_trace_coalescence_defrag_failure_and_history_are_visible(self):
+        window = self.make_window()
+        window.player.load_script(
+            "init 32\nalloc 8 next\nalloc 8 next\nalloc 8 next\n"
+            "freeid 1\nalloc 4 next\nalloc 6 next\nalloc 20 first\n"
+            "freeid 2\nfreeid 5\ndefrag end\n"
+        )
+        window.refresh()
+        self.assertEqual(window.details_text.value, "Nenhuma alteração neste passo.")
+        for _ in range(6):
+            window.advance()
+        self.assertIn("Buracos examinados, em ordem: @24 +8B", window.details_text.value)
+        self.assertIn("Buraco escolhido: @24 +8B", window.details_text.value)
+        self.assertIn("Bloco criado: ID 4 @24 +4B", window.details_text.value)
+        self.assertEqual(window.cursor_text.value, "Ponteiro Next Fit: @28")
+        self.assertTrue(any(r[4].get("outline") == "#b45309" for r in window.canvas.rectangles))
+        self.assertTrue(any(r[4].get("outline") == "#047857" for r in window.canvas.rectangles))
+        window.advance()
+        self.assertIn("@28 +4B → @0 +8B", window.details_text.value)
+        window.advance()
+        before = window.player.state
+        self.assertEqual(window.player.state, before)
+        self.assertIn("Erro: sem espaço contíguo para 20 bytes", window.message_text.value)
+        self.assertIn("Sem alteração", window.details_text.value)
+        self.assertEqual(len(window.canvas.rectangles), len(before.blocks))
+        window.advance()
+        window.advance()
+        self.assertIn("Bloco anterior liberado: ID 5 @0 +6B", window.details_text.value)
+        self.assertIn("Buracos unidos: @6 +10B", window.details_text.value)
+        self.assertIn("Buraco resultante: @0 +16B", window.details_text.value)
+        self.assertTrue(any(r[4].get("outline") == "#be123c" for r in window.canvas.rectangles))
+        window.advance()
+        self.assertIn("Movimentos: ID 3 @16 → @0 (+8B)", window.details_text.value)
+        self.assertIn("Custo: 2 blocos, 12 bytes deslocados", window.details_text.value)
+        self.assertEqual(window.cursor_text.value, "Ponteiro Next Fit: @0")
+        window.back()
+        self.assertIn("Bloco anterior liberado: ID 5", window.details_text.value)
+        window.restart()
+        self.assertEqual(window.details_text.value, "Nenhuma alteração neste passo.")
+        self.assertEqual(window.cursor_text.value, "Ponteiro Next Fit: —")
+
+    def test_cursor_at_exclusive_end_and_replacement_clears_trace(self):
+        window = self.make_window()
+        window.player.load_script("init 8\nalloc 8 first\n")
+        window.advance()
+        window.advance()
+        self.assertEqual(window.cursor_text.value, "Ponteiro Next Fit: @8")
+        self.assertTrue(any(item[2].get("text") == "Next Fit @8" for item in window.canvas.texts))
+        self.assertTrue(any(line[0][0] == 976 for line in window.canvas.lines))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "new.cmd"
+            path.write_text("init 16\n", encoding="utf-8")
+            window.load_path(path)
+        self.assertEqual(window.details_text.value, "Nenhuma alteração neste passo.")
+        self.assertEqual(window.cursor_text.value, "Ponteiro Next Fit: —")
 
     def test_bad_file_preserves_current_player_and_reports_error(self):
         window = self.make_window()
