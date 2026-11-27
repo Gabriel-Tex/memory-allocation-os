@@ -462,6 +462,8 @@ Objetivo: tornar os comportamentos demonstráveis e entregar os dois modos docum
 
 ### US-24 — Entregar projeto executável e documentado
 
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` passou com 80 testes em Python 3.12 e Python 3.9. Uma cópia limpa formada apenas por arquivos versionados foi montada somente para leitura em contêiner Python 3.9 sem rede: testes, `--help`, `cli` e `run examples/nextfit.cmd` terminaram com código zero, sem instalação. A janela Tkinter real foi conferida em display virtual temporário a `720×520`: os 26 passos de `defrag.cmd` exibiram custos, falha de alocação, coalescência, estatísticas e rótulos visíveis; as verificações de US-19 a US-23 registram mapa, destaques, controles, temporização e carregamento dos outros roteiros. O Python padrão deste ambiente não inclui Tkinter; a inspeção gráfica usou bibliotecas temporárias em `/tmp`. README, arquitetura, decisões, AGENTS e matriz de cobertura foram revisados; `git ls-files` confirmou os PDFs de `context/` e nenhum cache, ambiente ou log versionado. `.gitignore` cobre também arquivos temporários de edição.
+
 **História e descrição:** como avaliador, quero obter o código, executar ambos os modos e entender as decisões de implementação para analisar o atendimento ao trabalho.
 
 **Dependências:** US-01 a US-23.
@@ -479,7 +481,7 @@ Objetivo: tornar os comportamentos demonstráveis e entregar os dois modos docum
 
 ## Matriz de cobertura do trabalho
 
-| Requisito do enunciado ou decisão arquitetural | Histórias responsáveis | Evidência de aceite prevista |
+| Requisito do enunciado ou decisão arquitetural | Histórias responsáveis | Evidência de aceite |
 | --- | --- | --- |
 | Inicialização obrigatória e reinicialização | US-01, US-12 | Testes de estado inicial, reset e erro antes de init |
 | First/Best/Worst Fit, desempates e divisão | US-02, US-05 | Testes com buracos diferentes, iguais e encaixe exato |
@@ -500,4 +502,4 @@ Objetivo: tornar os comportamentos demonstráveis e entregar os dois modos docum
 | Código comentado, decisões e README para os dois modos | Critérios comuns, US-24 | Revisão de código e execução das instruções |
 | Python 3.9, execução sem instalar, Session/Player separados | US-12, US-14, US-17, US-24 | Testes e execução na versão mínima |
 
-O trabalho está concluído quando todas as histórias e seus critérios comuns/específicos estiverem aceitos. Extras como zoom não compensam requisito obrigatório pendente.
+As 24 histórias e seus critérios comuns e específicos estão aceitos. A evidência de cada entrega permanece registrada acima; zoom não integra o escopo obrigatório.

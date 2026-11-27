@@ -4,7 +4,7 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-US-01 a US-23 entregam o núcleo, a CLI, o `Player` reversível, a janela visual e roteiros para reproduzir os exemplos do enunciado e comparar algoritmos. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Nele, `core/` contém as regras de memória, `application/` interpreta e executa comandos, e `presentation/` contém a CLI e a janela Tkinter. `__main__.py` mantém a execução sem instalação. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+US-01 a US-24 estão concluídas: o repositório entrega núcleo, CLI, janela visual, roteiros de demonstração e documentação de implementação. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Nele, `core/` contém as regras de memória, `application/` interpreta e executa comandos, e `presentation/` contém a CLI e a janela Tkinter. `__main__.py` mantém a execução sem instalação. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 Da raiz do repositório, sem instalação:
 
@@ -43,7 +43,7 @@ Execute qualquer arquivo com `python -m memory_simulator run examples/NOME.cmd` 
 
 Para comparar os quatro algoritmos, copie `examples/compare.cmd` e altere somente o argumento de `alloc 4 first` imediatamente antes de `alloc 10 first` para `best`, `worst` ou `next`. Antes desse pedido, os buracos são `@0 +7B`, `@12 +5B`, `@22 +9B` e `@36 +4B`, e o ponteiro vale `@12`. First, Best, Worst e Next Fit escolhem, respectivamente, `@0`, `@36`, `@22` e `@12`. Na janela, o rastreio mostra a ordem de busca e o buraco escolhido; o ponteiro após a alocação muda conforme a estratégia. `show` e `stats` aparecem na CLI e são ignorados na contagem dos passos visuais.
 
-Exemplo da API disponível nesta etapa, executado na raiz do repositório:
+Exemplo da API, executado na raiz do repositório:
 
 ```python
 from memory_simulator import DefragOption, FitAlg, MemorySimulator
@@ -72,7 +72,7 @@ for command in commands:
     print(result.message, result.state, result.statistics)
 ```
 
-Para exibir o mapa pela API nesta etapa:
+Para exibir o mapa pela API:
 
 ```python
 from memory_simulator import Session
@@ -100,4 +100,4 @@ player.restart()  # passo zero, sem memória inicializada
 
 Para substituir o roteiro no `Player`, use `player.load_file(Path("examples/primeiro-exemplo.cmd"))` depois de importar `Path` de `pathlib`. Passar `None` representa seleção cancelada; erro de leitura ou sintaxe deixa o roteiro e o passo atuais intactos.
 
-O desenvolvimento está organizado em [24 histórias de usuário e sete épicos](docs/user-stories.md), com ordem de implementação, dependências e critérios de aceite. O backlog registra o progresso e as evidências.
+As [24 histórias de usuário](docs/user-stories.md) estão concluídas. O backlog registra os critérios, testes e inspeções realizados em cada etapa.

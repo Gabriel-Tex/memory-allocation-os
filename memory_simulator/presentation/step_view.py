@@ -52,8 +52,9 @@ def describe_step(result: Optional[SessionResult]) -> str:
         )
         if not movements:
             movements = "nenhum; nenhum bloco mudou de endereço"
-        return "Movimentos: {}. Custo: {} blocos, {} bytes deslocados; corte k={}.".format(
-            movements, operation.moved_blocks, operation.moved_bytes, operation.cut,
+        block_label = "bloco" if operation.moved_blocks == 1 else "blocos"
+        return "Movimentos: {}. Custo: {} {}, {} bytes deslocados; corte k={}.".format(
+            movements, operation.moved_blocks, block_label, operation.moved_bytes, operation.cut,
         )
     if result.command.kind is CommandKind.INIT:
         return "Memória inicializada; IDs e ponteiro Next Fit reiniciados."

@@ -195,10 +195,11 @@ class MemorySimulator:
         # A construção valida a cobertura e a coalescência antes de publicar.
         self._state = MemoryState(state.total_size, blocks, state.next_id, 0)
         suffix = " (k={})".format(cut) if option is DefragOption.OPT else ""
+        movement_label = "bloco movido" if len(movements) == 1 else "blocos movidos"
         return OperationResult(
             True,
-            "Compactação {}: {} blocos movidos, {} bytes deslocados{}".format(
-                option.value, len(movements), moved_bytes, suffix
+            "Compactação {}: {} {}, {} bytes deslocados{}".format(
+                option.value, len(movements), movement_label, moved_bytes, suffix
             ),
             movements=movements,
             moved_blocks=len(movements),

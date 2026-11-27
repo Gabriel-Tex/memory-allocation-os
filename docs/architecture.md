@@ -1,10 +1,10 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: US-01 a US-23 implementam núcleo, CLI, `Player` reversível, janela visual e roteiros para os exemplos e comparação das estratégias.
+Estado: US-01 a US-24 concluídas; núcleo, CLI, janela visual, roteiros e documentação de entrega estão implementados.
 
 ## 1. Objetivo e limites
 
-Este documento descreve a implementação em Python do trabalho de `context/description/descfinal.pdf` e os recursos visuais ainda planejados. O produto tem dois modos de uso: uma CLI interativa, que também executa roteiros, e uma aplicação visual passo a passo que carrega esses mesmos roteiros. Ambos usam **o mesmo simulador e o mesmo interpretador de comandos**. Os slides em `context/slides/` dão a base conceitual: áreas contíguas livres e ocupadas, estratégias de encaixe, coalescência e compactação.
+Este documento descreve a implementação em Python do trabalho de `context/description/descfinal.pdf`. O produto tem dois modos de uso: uma CLI interativa, que também executa roteiros, e uma aplicação visual passo a passo que carrega esses mesmos roteiros. Ambos usam **o mesmo simulador e o mesmo interpretador de comandos**. Os slides em `context/slides/` dão a base conceitual: áreas contíguas livres e ocupadas, estratégias de encaixe, coalescência e compactação.
 
 O modelo é deliberadamente o de **alocação contígua de tamanho variável** pedido pelo enunciado. Endereços e tamanhos são inteiros em bytes; não há alinhamento, fragmentação interna, paginação, memória virtual, processos reais, concorrência ou persistência de estado. Recursos como buddy, slab e MMU, embora apareçam nos slides, não fazem parte deste simulador.
 
@@ -50,7 +50,7 @@ O código usa Python 3.9+ e biblioteca padrão: `@dataclass(frozen=True)` para e
 
 ## 3. Contratos do simulador
 
-| Operação | Comportamento implementado ou planejado |
+| Operação | Comportamento implementado |
 | --- | --- |
 | `init(tamanho)` | Aceita inteiro positivo, cria um único bloco livre, redefine o próximo ID para 1 e o ponteiro Next Fit para 0. É exigido antes dos outros comandos; nova chamada reinicia a memória. |
 | `alloc(tamanho, algoritmo)` | Aceita inteiro positivo e `first`, `best`, `worst` ou `next`. Escolhe um buraco, aloca **no início dele**, deixa a sobra livre, emite ID sequencial e resultado com rastreio da busca. Toda alocação bem-sucedida atualiza o ponteiro Next Fit para o fim do novo bloco, mesmo quando usa outro algoritmo; falha não consome ID nem move ponteiro. |
@@ -100,9 +100,9 @@ Os botões `Avançar`, `Voltar` e `Reiniciar` chamam apenas os métodos do `Play
 
 `VisualWindow.play()` valida o intervalo, marca a reprodução como ativa e agenda um único callback para o próximo passo. O callback avança o `Player`, atualiza os painéis e agenda o passo seguinte somente se ainda houver comandos. `pause()` cancela o identificador retornado por `Tk.after`; os comandos manuais a chamam antes de alterar o passo. O fechamento também a chama antes de destruir os widgets. Um intervalo finito muito grande é limitado ao maior atraso representável com segurança pelo agendador; valores pequenos positivos são convertidos para pelo menos 1 ms.
 
-## 6. Arquivos implementados e planejados
+## 6. Arquivos do projeto
 
-Os caminhos abaixo descrevem a organização atual. O núcleo e a interface textual estão implementados até US-15; `memory_simulator/application/player.py` cobre US-16 a US-18; `memory_simulator/presentation/memory_canvas.py`, `memory_simulator/presentation/step_view.py`, `memory_simulator/presentation/visual.py` e `tests/test_visual.py` cobrem US-19 a US-22. `examples/` e `tests/test_examples.py` cobrem US-23.
+Os caminhos abaixo descrevem a organização entregue. O núcleo e a interface textual cobrem US-01 a US-15; `memory_simulator/application/player.py` cobre US-16 a US-18; `memory_simulator/presentation/memory_canvas.py`, `memory_simulator/presentation/step_view.py`, `memory_simulator/presentation/visual.py` e `tests/test_visual.py` cobrem US-19 a US-22. `examples/` e `tests/test_examples.py` cobrem US-23. A verificação de execução e a documentação completam US-24.
 
 | Arquivo | Função |
 | --- | --- |
@@ -142,14 +142,8 @@ Os caminhos abaixo descrevem a organização atual. O núcleo e a interface text
 
 As pastas `context/description/` e `context/slides/` permanecem como material de referência; não participam da execução.
 
-## 7. Verificação e sequência de implementação
+## 7. Verificação da entrega
 
-O detalhamento desta sequência está em `docs/user-stories.md`: cada história tem dependências e critérios de aceite próprios. Os épicos de comandos e compactação compartilham apenas os contratos necessários; CLI e histórico visual podem ser desenvolvidos separadamente sobre o despacho comum.
+A suíte é executada da raiz com `python -m unittest discover -s tests -v`. Os mesmos roteiros em `examples/` são aceitos por `run` e `visual`; `tests/test_examples.py` confere os exemplos do enunciado, os quatro encaixes e a equivalência entre `Session`, CLI e `Player`. A CLI foi executada sem instalação, e a janela foi inspecionada com Tkinter em um display virtual. A suíte também passou em Python 3.9, com o repositório montado somente para leitura em um contêiner sem rede.
 
-1. Implementar modelo, invariantes e operações básicas, cobrindo os exemplos do enunciado.
-2. Implementar escolha dos quatro algoritmos e compactação, com testes para casos de borda e desempates.
-3. Implementar parser, CLI e execução de roteiro; conferir a saída e os valores dos exemplos oficiais.
-4. Verificar a janela visual com roteiro contendo falha, coalescência e compactação; conferir escala, rastreio, navegação e temporização.
-5. Completar README e documentação das decisões tomadas; executar a suíte e os roteiros de exemplo.
-
-Os testes principais devem confirmar também memória totalmente livre/ocupada, coalescência dos dois lados, endereço interno inválido em `freeaddr`, Next Fit com ponteiro dentro de buraco ou em `total_size`, operações antes de `init`, reinit e `defrag` sem movimentos. A UI será conferida com roteiro contendo falha de alocação, liberação com fusão e `defrag opt`, pois esses casos exigem mais do que comparar apenas o mapa final.
+Os testes principais confirmam também memória totalmente livre/ocupada, coalescência dos dois lados, endereço interno inválido em `freeaddr`, Next Fit com ponteiro dentro de buraco ou em `total_size`, operações antes de `init`, reinit e `defrag` sem movimentos. A UI foi conferida com roteiro contendo falha de alocação, liberação com fusão e `defrag opt`, pois esses casos exigem mais do que comparar apenas o mapa final.
