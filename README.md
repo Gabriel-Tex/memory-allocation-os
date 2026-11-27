@@ -6,33 +6,102 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 US-01 a US-24 estão concluídas: o repositório entrega núcleo, CLI, janela visual, roteiros de demonstração e documentação de implementação. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Nele, `core/` contém as regras de memória, `application/` interpreta e executa comandos, e `presentation/` contém a CLI e a janela Tkinter. `__main__.py` mantém a execução sem instalação. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
-Da raiz do repositório, sem instalação:
+## Preparar o ambiente
+
+É necessário Python **3.9 ou mais recente**. O simulador usa apenas a biblioteca padrão: não há instalação com `pip`, `requirements.txt` ou `pyproject.toml`. Execute os comandos abaixo **na raiz do repositório**, onde estão `memory_simulator/` e `examples/`. Confira o interpretador com:
 
 ```sh
-python -m memory_simulator cli
+python3 --version
 ```
 
-Para executar um roteiro de texto com um comando por linha:
+### Tkinter para a janela gráfica
+
+A CLI funciona sem Tkinter. Para a janela, o **mesmo Python usado para executar o projeto** precisa conseguir importar Tkinter, e o computador precisa de uma sessão gráfica. No Linux Mint, Ubuntu ou Debian com o Python fornecido pela distribuição:
 
 ```sh
-python -m memory_simulator run examples/primeiro-exemplo.cmd
+sudo apt update
+sudo apt install python3-tk
+python3 -m tkinter
 ```
 
-Para abrir a janela visual com um roteiro inicial:
+O último comando deve abrir uma pequena janela de teste. Se aparecer `No module named tkinter`, confira qual Python está em uso com `which python3` e instale o pacote Tk correspondente a ele. Se o módulo importar, mas a janela não abrir por falta de display, execute em uma sessão gráfica. Em Windows e macOS, verifique o Python escolhido com `python -m tkinter` antes de iniciar o simulador; a [documentação do Python](https://docs.python.org/3/library/tkinter.html) descreve esse teste.
+
+### Ambiente virtual opcional
+
+Uma venv pode isolar ferramentas de desenvolvimento, mas **não é necessária** para executar o simulador e não instala Tkinter por si só. Instale e teste Tkinter no Python base antes de criar a venv. Se quiser usá-la no Linux:
 
 ```sh
-python -m memory_simulator visual examples/primeiro-exemplo.cmd
+python3 -m venv .venv
+source .venv/bin/activate
+python -m tkinter
 ```
 
-`python -m memory_simulator visual` abre o seletor de arquivo. Na janela, `Avançar`, `Voltar` e `Reiniciar` navegam pelos snapshots; `Voltar` recupera também o próximo ID e o ponteiro, e `Reiniciar` retorna ao passo zero, antes do primeiro `init`. Nos limites, os botões correspondentes ficam desabilitados. Abrir outro roteiro também volta ao passo zero. Para reproduzir automaticamente, digite o intervalo em segundos (por exemplo, `0,5` ou `0.5`) e clique em `Reproduzir`; `Pausar` interrompe antes do próximo passo. Avançar, Voltar, Reiniciar, abrir roteiro e fechar a janela cancelam o agendamento. A reprodução para ao fim do arquivo. `show` e `stats` do arquivo não contam como passos. O mapa mostra todos os endereços proporcionalmente, e a lista lateral mantém ID, início e tamanho legíveis mesmo para blocos estreitos. O rastreio informa a ordem dos buracos examinados, a escolha, blocos liberados e unidos, movimentos da compactação e custos. Contornos marcam os intervalos envolvidos; a régua e um texto mostram o ponteiro Next Fit, inclusive no fim exclusivo da memória. A janela exige um Python com Tkinter e uma sessão gráfica. Verifique o módulo com `python -c "import tkinter"`; em sistemas Debian/Ubuntu, ele costuma vir no pacote `python3-tk` correspondente ao Python usado. A CLI continua funcionando sem Tkinter.
+Se a criação falhar por ausência do módulo `venv`, instale `python3-venv` pelo gerenciador de pacotes. Depois da ativação, `python` e `python3` apontam para a venv. Para sair, execute `deactivate`. A pasta `.venv/` já é ignorada pelo Git.
 
-Linhas vazias e comentários iniciados por `#` são ignorados. `show` e `stats` são executados no roteiro como na sessão interativa. O arquivo inteiro é validado antes da execução; erros de sintaxe mostram a linha e cancelam o roteiro. Erros de execução mostram a linha e permitem continuar. O arquivo deve estar em UTF-8.
+## Executar a CLI
 
-Digite `init 64`, `alloc 10 first`, `alloc 8 first`, `freeid 2`, `alloc 6 best`, `show` e `stats` para reproduzir o primeiro exemplo do enunciado. Também estão disponíveis `freeaddr ENDERECO` e `defrag init|end|opt`. Cada `alloc` recebe um dos algoritmos `first`, `best`, `worst` ou `next`. `Ctrl+D` ou `Ctrl+C` encerra a sessão; `python -m memory_simulator --help` mostra `cli`, `run` e `visual`.
+Abra uma sessão interativa com `python3` (ou `python` se a venv estiver ativa):
+
+```sh
+python3 -m memory_simulator cli
+```
+
+Digite um comando por vez no prompt `>`. Esta sequência reproduz o primeiro exemplo do enunciado:
+
+```text
+init 64
+alloc 10 first
+alloc 8 first
+freeid 2
+alloc 6 best
+show
+stats
+```
+
+Comandos disponíveis:
+
+| Comando | Efeito |
+| --- | --- |
+| `init TAMANHO` | Inicializa ou reinicia a memória. Deve preceder as demais operações. |
+| `alloc TAMANHO ALGORITMO` | Aloca com `first`, `best`, `worst` ou `next`, indicado no próprio comando. |
+| `freeid ID` / `freeaddr ENDERECO` | Libera pelo ID ou pelo endereço **inicial** do bloco. |
+| `show` / `stats` | Exibe o mapa textual e as estatísticas. |
+| `defrag OPCAO` | Usa `init`, `end` ou `opt` para deixar o livre no início, no fim ou na posição de menor custo de movimento. |
+
+`Ctrl+D` ou `Ctrl+C` encerra a sessão. `python3 -m memory_simulator --help` lista os modos. Para executar um arquivo inteiro na CLI:
+
+```sh
+python3 -m memory_simulator run examples/primeiro-exemplo.cmd
+```
+
+Os roteiros são arquivos UTF-8 com um comando por linha. Linhas vazias e comentários iniciados por `#` são ignorados. A sintaxe do arquivo inteiro é validada antes da execução; erro de sintaxe cancela o roteiro, enquanto erro de operação mostra a linha e permite continuar. Na CLI, `show` e `stats` do arquivo são executados normalmente.
+
+## Executar a interface gráfica
+
+Depois de confirmar que `python3 -m tkinter` abre a janela de teste, inicie com o seletor de roteiro ou informe um arquivo inicial:
+
+```sh
+python3 -m memory_simulator visual
+python3 -m memory_simulator visual examples/nextfit.cmd
+```
+
+O botão **Abrir roteiro…** permite trocar o arquivo sem reiniciar o programa. Cada `init`, `alloc`, `freeid`, `freeaddr` ou `defrag` conta como um passo visual; `show` e `stats` são ignorados porque mapa e estatísticas já estão na tela. **Avançar** executa um passo, **Voltar** restaura o estado completo (inclusive IDs e ponteiro Next Fit) e **Reiniciar** volta ao passo zero, anterior ao primeiro `init`.
+
+Para reprodução automática, informe o intervalo em segundos (`0,5` ou `0.5`, por exemplo) e clique em **Reproduzir**. **Pausar** interrompe antes do próximo passo; avançar, voltar, reiniciar, trocar roteiro e fechar a janela também cancelam o agendamento. A reprodução para ao fim do arquivo. A janela mostra o mapa completo, a escala, os blocos e buracos, o ponteiro, as métricas e o rastreio da alteração atual, inclusive falhas.
+
+## Verificar a instalação
+
+Da raiz do repositório, a suíte automatizada usa somente `unittest`:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+Para conferir os dois modos com o mesmo roteiro, execute `python3 -m memory_simulator run examples/nextfit.cmd` e `python3 -m memory_simulator visual examples/nextfit.cmd`. A janela requer Tkinter; os testes e a CLI não requerem.
 
 ## Roteiros de demonstração
 
-Execute qualquer arquivo com `python -m memory_simulator run examples/NOME.cmd` ou abra-o com `python -m memory_simulator visual examples/NOME.cmd`:
+Execute qualquer arquivo com `python3 -m memory_simulator run examples/NOME.cmd` ou abra-o com `python3 -m memory_simulator visual examples/NOME.cmd`:
 
 | Arquivo | O que observar |
 | --- | --- |
@@ -82,8 +151,6 @@ session = Session()
 session.simulator.init(64)
 show(session)
 ```
-
-Verificação: `python -m unittest discover -s tests -v`.
 
 Avanço do roteiro pela API:
 
