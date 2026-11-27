@@ -85,11 +85,14 @@ class CanvasTests(unittest.TestCase):
 
 
 class FakeVariable:
-    def __init__(self):
-        self.value = None
+    def __init__(self, value=None):
+        self.value = value
 
     def set(self, value):
         self.value = value
+
+    def get(self):
+        return self.value
 
 
 class FakeButton:
@@ -112,6 +115,36 @@ class FakeTree:
 
     def insert(self, _parent, _index, values):
         self.rows.append(values)
+
+
+class FakeRoot:
+    """Agenda callbacks para disparo explícito, sem relógio nem laço Tk."""
+
+    def __init__(self):
+        self.pending = {}
+        self.delays = []
+        self.cancelled = []
+        self.destroyed = False
+        self.next_id = 1
+
+    def after(self, delay, callback):
+        identifier = "after#{}".format(self.next_id)
+        self.next_id += 1
+        self.pending[identifier] = callback
+        self.delays.append(delay)
+        return identifier
+
+    def after_cancel(self, identifier):
+        self.cancelled.append(identifier)
+        self.pending.pop(identifier)
+
+    def fire(self):
+        identifier, callback = next(iter(self.pending.items()))
+        del self.pending[identifier]
+        callback()
+
+    def destroy(self):
+        self.destroyed = True
 
 
 class WindowLogicTests(unittest.TestCase):
@@ -138,8 +171,11 @@ class WindowLogicTests(unittest.TestCase):
 
     def make_window(self):
         window = self.visual.VisualWindow.__new__(self.visual.VisualWindow)
-        window.root = object()
+        window.root = FakeRoot()
         window.player = Player()
+        window._playing = False
+        window._after_id = None
+        window._interval_ms = 0
         window.path_text = FakeVariable()
         window.step_text = FakeVariable()
         window.command_text = FakeVariable()
@@ -147,12 +183,123 @@ class WindowLogicTests(unittest.TestCase):
         window.details_text = FakeVariable()
         window.cursor_text = FakeVariable()
         window.stats_text = FakeVariable()
+        window.interval_text = FakeVariable("0,5")
         window.canvas = RecordingCanvas()
         window.blocks = FakeTree()
         window.back_button = FakeButton()
         window.advance_button = FakeButton()
         window.restart_button = FakeButton()
+        window.play_button = FakeButton()
+        window.pause_button = FakeButton()
         return window
+
+    def test_decimal_interval_validation_and_minimum_delay(self):
+        convert = self.visual.interval_milliseconds
+        self.assertEqual(convert("0,5"), 500)
+        self.assertEqual(convert("0.5"), 500)
+        self.assertEqual(convert("0,000001"), 1)
+        self.assertEqual(convert("1e308"), 2_147_483_647)
+        for invalid in ("", "abc", "0", "-0,5", "inf", "-inf", "nan"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                convert(invalid)
+
+    def test_play_pause_and_end_use_one_callback_per_step(self):
+        window = self.make_window()
+        window.player.load_script("init 16\nalloc 4 next\nalloc 4 next\n")
+        window.refresh()
+        self.assertEqual(window.play_button.state, "normal")
+        self.assertEqual(window.pause_button.state, "disabled")
+        window.play()
+        self.assertEqual(window.root.delays, [500])
+        self.assertEqual(len(window.root.pending), 1)
+        self.assertEqual(window.play_button.state, "disabled")
+        self.assertEqual(window.pause_button.state, "normal")
+        window.play()
+        self.assertEqual(len(window.root.pending), 1)
+
+        window.root.fire()
+        self.assertEqual(window.step_text.value, "Passo 1 de 3")
+        self.assertEqual(window.root.delays, [500, 500])
+        window.pause()
+        self.assertEqual(window.step_text.value, "Passo 1 de 3")
+        self.assertFalse(window.root.pending)
+        self.assertEqual(window.pause_button.state, "disabled")
+        window.interval_text.set("0.5")
+        window.play()
+        window.root.fire()
+        self.assertEqual(window.player.state.next_fit_cursor, 4)
+        window.root.fire()
+        self.assertEqual(window.step_text.value, "Passo 3 de 3")
+        self.assertEqual(window.player.state.next_fit_cursor, 8)
+        self.assertFalse(window.root.pending)
+        self.assertFalse(window._playing)
+        self.assertEqual(window.play_button.state, "disabled")
+        self.assertEqual(window.pause_button.state, "disabled")
+
+    def test_invalid_interval_does_not_start_or_advance(self):
+        window = self.make_window()
+        window.player.load_script("init 8\n")
+        window.refresh()
+        self.errors.clear()
+        for invalid in ("texto", "0", "-1", "inf", "nan"):
+            window.interval_text.set(invalid)
+            window.play()
+            self.assertEqual(window.player.step_index, 0)
+            self.assertFalse(window.root.pending)
+            self.assertFalse(window._playing)
+            self.assertIn("Erro no intervalo", window.message_text.value)
+        self.assertEqual(len(self.errors), 5)
+
+    def test_manual_actions_file_change_and_close_cancel_pending_tick(self):
+        window = self.make_window()
+        window.player.load_script("init 16\nalloc 8 next\nalloc 4 next\n")
+        window.refresh()
+        window.play()
+        window.advance()
+        self.assertFalse(window.root.pending)
+        self.assertEqual(window.player.step_index, 1)
+        window.play()
+        window.root.fire()
+        self.assertEqual(window.player.state.next_fit_cursor, 8)
+        window.back()
+        self.assertFalse(window.root.pending)
+        self.assertEqual(window.player.step_index, 1)
+        self.assertEqual(window.cursor_text.value, "Ponteiro Next Fit: @0")
+        window.play()
+        window.restart()
+        self.assertFalse(window.root.pending)
+        self.assertEqual(window.step_text.value, "Passo 0 de 3")
+
+        with tempfile.TemporaryDirectory() as directory:
+            valid = Path(directory) / "valid.cmd"
+            valid.write_text("init 6\nalloc 2 first\n", encoding="utf-8")
+            window.play()
+            self.assertTrue(window.load_path(valid))
+            invalid = Path(directory) / "invalid.cmd"
+            invalid.write_text("init 6\nalloc 1 inválido\n", encoding="utf-8")
+            window.play()
+            self.assertFalse(window.load_path(invalid))
+        self.assertFalse(window.root.pending)
+        self.assertEqual(window.step_text.value, "Passo 0 de 2")
+        self.assertIsNone(window.player.state)
+        self.assertEqual(window.details_text.value, "Nenhuma alteração neste passo.")
+
+        window.play()
+        with patch.object(self.visual.filedialog, "askopenfilename", return_value=""):
+            window.choose_file()
+        self.assertFalse(window.root.pending)
+        self.assertEqual(window.step_text.value, "Passo 0 de 2")
+        window.play()
+        window.close()
+        self.assertFalse(window.root.pending)
+        self.assertTrue(window.root.destroyed)
+
+    def test_empty_roteiro_cannot_schedule_playback(self):
+        window = self.make_window()
+        window.refresh()
+        self.assertEqual(window.play_button.state, "disabled")
+        window.play()
+        self.assertFalse(window.root.pending)
 
     def test_load_advance_and_resize_update_all_panels(self):
         window = self.make_window()

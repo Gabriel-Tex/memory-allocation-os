@@ -423,6 +423,8 @@ Objetivo: apresentar memória e alterações com todos os controles exigidos. Ar
 
 ### US-22 — Reproduzir e pausar automaticamente
 
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` (76 testes) verifica conversão de `0,5`/`0.5`, atraso mínimo, valores inválidos, um callback por vez, pausa, parada no fim e cancelamento por controles manuais, troca de roteiro e fechamento em `tests/test_visual.py`. Em Tkinter real num display virtual temporário, a janela `720×520` avançou ao passo 1 após o intervalo, permaneceu nele durante a pausa e terminou no passo 3 após retomar; os botões foram desabilitados no fim, o ponteiro chegou a `@8` e todos os rótulos continuaram visíveis. O Python padrão deste ambiente não inclui Tkinter; a inspeção usou bibliotecas temporárias em `/tmp`, sem mudar o projeto.
+
 **História e descrição:** como estudante, quero definir um intervalo e reproduzir os passos automaticamente, com a possibilidade de interromper para examiná-los.
 
 **Dependências:** US-21.
