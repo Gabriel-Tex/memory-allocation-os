@@ -26,18 +26,6 @@ python3 -m tkinter
 
 O último comando deve abrir uma pequena janela de teste. Se aparecer `No module named tkinter`, confira qual Python está em uso com `which python3` e instale o pacote Tk correspondente a ele. Se o módulo importar, mas a janela não abrir por falta de display, execute em uma sessão gráfica. Em Windows e macOS, verifique o Python escolhido com `python -m tkinter` antes de iniciar o simulador; a [documentação do Python](https://docs.python.org/3/library/tkinter.html) descreve esse teste.
 
-### Ambiente virtual opcional
-
-Uma venv pode isolar ferramentas de desenvolvimento, mas **não é necessária** para executar o simulador e não instala Tkinter por si só. Instale e teste Tkinter no Python base antes de criar a venv. Se quiser usá-la no Linux:
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-python -m tkinter
-```
-
-Se a criação falhar por ausência do módulo `venv`, instale `python3-venv` pelo gerenciador de pacotes. Depois da ativação, `python` e `python3` apontam para a venv. Para sair, execute `deactivate`. A pasta `.venv/` já é ignorada pelo Git.
-
 ## Executar a CLI
 
 Abra uma sessão interativa com `python3` (ou `python` se a venv estiver ativa):
