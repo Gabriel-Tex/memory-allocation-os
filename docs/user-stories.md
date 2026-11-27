@@ -445,6 +445,8 @@ Objetivo: tornar os comportamentos demonstráveis e entregar os dois modos docum
 
 ### US-23 — Reproduzir exemplos e comparar estratégias
 
+**Estado:** concluída. **Evidência:** `python -m unittest discover -s tests -v` (80 testes) verifica o roteiro oficial de sete passos Next Fit, incluindo endereços, ponteiro e uso `81.25%`; recria estado idêntico antes de `defrag init/end/opt` e confere custos `16/6/6` bytes; verifica falha sem mutação, coalescência e quatro escolhas distintas (`@0`, `@36`, `@22`, `@12`) ao mudar somente o algoritmo do pedido em `compare.cmd`. `tests/test_examples.py` compara resultados de `Session`, `Player` e `run_script()` para todos os exemplos. Os três novos arquivos foram executados por `python -m memory_simulator run`; a janela Tkinter real, em display virtual temporário, carregou e concluiu os mesmos arquivos em 7, 26 e 17 passos, respectivamente. O Python padrão deste ambiente não inclui Tkinter; a inspeção usou bibliotecas temporárias em `/tmp`.
+
 **História e descrição:** como estudante e avaliador, quero roteiros curtos e reproduzíveis para conferir os exemplos oficiais e comparar as escolhas dos quatro algoritmos.
 
 **Dependências:** E1 a E6.

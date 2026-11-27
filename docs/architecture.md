@@ -1,6 +1,6 @@
 # Arquitetura — simulador de alocação de memória
 
-Estado: US-01 a US-22 implementam núcleo, CLI, `Player` reversível e janela visual com mapa completo, rastreio, ponteiro, métricas e reprodução automática.
+Estado: US-01 a US-23 implementam núcleo, CLI, `Player` reversível, janela visual e roteiros para os exemplos e comparação das estratégias.
 
 ## 1. Objetivo e limites
 
@@ -102,7 +102,7 @@ Os botões `Avançar`, `Voltar` e `Reiniciar` chamam apenas os métodos do `Play
 
 ## 6. Arquivos implementados e planejados
 
-Os caminhos abaixo descrevem a organização atual. O núcleo e a interface textual estão implementados até US-15; `memory_simulator/application/player.py` cobre US-16 a US-18; `memory_simulator/presentation/memory_canvas.py`, `memory_simulator/presentation/step_view.py`, `memory_simulator/presentation/visual.py` e `tests/test_visual.py` cobrem US-19 a US-22.
+Os caminhos abaixo descrevem a organização atual. O núcleo e a interface textual estão implementados até US-15; `memory_simulator/application/player.py` cobre US-16 a US-18; `memory_simulator/presentation/memory_canvas.py`, `memory_simulator/presentation/step_view.py`, `memory_simulator/presentation/visual.py` e `tests/test_visual.py` cobrem US-19 a US-22. `examples/` e `tests/test_examples.py` cobrem US-23.
 
 | Arquivo | Função |
 | --- | --- |
@@ -128,6 +128,9 @@ Os caminhos abaixo descrevem a organização atual. O núcleo e a interface text
 | `memory_simulator/presentation/step_view.py` | Texto do rastreio e das mudanças do passo a partir de `SessionResult`. |
 | `memory_simulator/presentation/visual.py` | Janela Tkinter, seleção de arquivo, controles manuais, reprodução via `Tk.after` e atualização dos painéis a partir do `Player`. |
 | `examples/primeiro-exemplo.cmd` | Roteiro executável da sessão de 64 bytes do enunciado, com `show` e `stats`. |
+| `examples/nextfit.cmd` | Sete passos do exemplo oficial de Next Fit, incluindo a volta circular. |
+| `examples/defrag.cmd` | Recria o estado do enunciado antes de cada opção; acrescenta falha por fragmentação e coalescência. |
+| `examples/compare.cmd` | Quatro buracos e ponteiro fixos para comparar os encaixes alterando um argumento de `alloc`. |
 | `tests/test_allocation.py` | Casos de escolha, empate, divisão de buraco, falha sem mutação e sem consumo de ID, Next Fit e sua volta circular. |
 | `tests/test_simulator.py` | Operações do simulador: inicialização, liberação por ID/endereço, coalescência dos dois lados, estatísticas, erros e invariantes. |
 | `tests/test_compaction.py` | Layouts `init`/`end`/`opt`, desempate de `k`, custos, preservação de ordem/IDs e reinício do ponteiro. |
@@ -135,6 +138,7 @@ Os caminhos abaixo descrevem a organização atual. O núcleo e a interface text
 | `tests/test_player.py` | Ignorar `show`/`stats` no visual, avanço, volta, reinício e restauração exata de IDs e ponteiro. |
 | `tests/test_presentations.py` | Texto das duas linhas, quebra em 64 colunas, IDs com vários dígitos, estatísticas e conteúdo dos resultados usados pelo desenho visual. |
 | `tests/test_visual.py` | Desenho proporcional, régua e cores sem display; atualização dos painéis, seleção de arquivo e erros com widgets simulados. |
+| `tests/test_examples.py` | Resultados oficiais dos roteiros, escolhas distintas e equivalência entre `Session`, CLI e `Player`. |
 
 As pastas `context/description/` e `context/slides/` permanecem como material de referência; não participam da execução.
 

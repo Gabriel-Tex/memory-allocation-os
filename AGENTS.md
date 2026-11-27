@@ -1,6 +1,6 @@
 # Instruções para desenvolvimento neste repositório
 
-Estado atual: US-01 a US-22 implementadas: núcleo em `memory_simulator/core/`, parser, `Session` e `Player` em `application/`, e CLI e janela Tkinter em `presentation/`. A janela tem seleção de roteiro, mapa proporcional, régua, lista de blocos, comando, passo, estatísticas, rastreio de alterações, ponteiro Next Fit, navegação manual e reprodução automática com pausa e intervalo decimal. Execute `python -m unittest discover -s tests -v` para verificar a etapa. O modo visual requer Tkinter no Python usado.
+Estado atual: US-01 a US-23 implementadas: núcleo em `memory_simulator/core/`, parser, `Session` e `Player` em `application/`, e CLI e janela Tkinter em `presentation/`. A janela tem seleção de roteiro, mapa proporcional, régua, lista de blocos, comando, passo, estatísticas, rastreio de alterações, ponteiro Next Fit, navegação manual e reprodução automática com pausa e intervalo decimal. `examples/` contém os roteiros oficiais de Next Fit e compactação e um cenário comparativo dos quatro encaixes. Execute `python -m unittest discover -s tests -v` para verificar a etapa. O modo visual requer Tkinter no Python usado.
 
 ## Contexto e ordem das fontes
 

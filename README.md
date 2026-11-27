@@ -4,7 +4,7 @@ Simulador de alocação contígua de memória para a atividade prática de Siste
 
 ## Estado do projeto
 
-US-01 a US-22 entregam o núcleo, a CLI, o `Player` reversível e a janela visual com mapa, estatísticas, rastreio do passo e reprodução controlada pelo usuário. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Nele, `core/` contém as regras de memória, `application/` interpreta e executa comandos, e `presentation/` contém a CLI e a janela Tkinter. `__main__.py` mantém a execução sem instalação. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
+US-01 a US-23 entregam o núcleo, a CLI, o `Player` reversível, a janela visual e roteiros para reproduzir os exemplos do enunciado e comparar algoritmos. O projeto usa Python 3.9+ e o pacote `memory_simulator/` na raiz. Nele, `core/` contém as regras de memória, `application/` interpreta e executa comandos, e `presentation/` contém a CLI e a janela Tkinter. `__main__.py` mantém a execução sem instalação. Consulte a [arquitetura](docs/architecture.md), as [decisões de implementação](docs/implementation-decisions.md) e as [instruções para desenvolvimento](AGENTS.md).
 
 Da raiz do repositório, sem instalação:
 
@@ -29,6 +29,19 @@ python -m memory_simulator visual examples/primeiro-exemplo.cmd
 Linhas vazias e comentários iniciados por `#` são ignorados. `show` e `stats` são executados no roteiro como na sessão interativa. O arquivo inteiro é validado antes da execução; erros de sintaxe mostram a linha e cancelam o roteiro. Erros de execução mostram a linha e permitem continuar. O arquivo deve estar em UTF-8.
 
 Digite `init 64`, `alloc 10 first`, `alloc 8 first`, `freeid 2`, `alloc 6 best`, `show` e `stats` para reproduzir o primeiro exemplo do enunciado. Também estão disponíveis `freeaddr ENDERECO` e `defrag init|end|opt`. Cada `alloc` recebe um dos algoritmos `first`, `best`, `worst` ou `next`. `Ctrl+D` ou `Ctrl+C` encerra a sessão; `python -m memory_simulator --help` mostra `cli`, `run` e `visual`.
+
+## Roteiros de demonstração
+
+Execute qualquer arquivo com `python -m memory_simulator run examples/NOME.cmd` ou abra-o com `python -m memory_simulator visual examples/NOME.cmd`:
+
+| Arquivo | O que observar |
+| --- | --- |
+| `primeiro-exemplo.cmd` | Exemplo de 64 bytes do enunciado: IDs 1 e 3 em `@0` e `@10`, 16 bytes ocupados. |
+| `nextfit.cmd` | Sete passos do exemplo oficial: depois de liberar ID 1, Next Fit escolhe `@24` e depois volta para `@0`; uso final de 81,25%. |
+| `defrag.cmd` | Recria o mesmo estado antes de `init`, `end` e `opt`: custos de 16, 6 e 6 bytes. Ao final, mostra falha por fragmentação e coalescência dos dois lados. |
+| `compare.cmd` | Prepara quatro buracos e mostra a escolha de First Fit; em seguida, uma alocação de 10 bytes falha e `defrag opt` compacta a memória. |
+
+Para comparar os quatro algoritmos, copie `examples/compare.cmd` e altere somente o argumento de `alloc 4 first` imediatamente antes de `alloc 10 first` para `best`, `worst` ou `next`. Antes desse pedido, os buracos são `@0 +7B`, `@12 +5B`, `@22 +9B` e `@36 +4B`, e o ponteiro vale `@12`. First, Best, Worst e Next Fit escolhem, respectivamente, `@0`, `@36`, `@22` e `@12`. Na janela, o rastreio mostra a ordem de busca e o buraco escolhido; o ponteiro após a alocação muda conforme a estratégia. `show` e `stats` aparecem na CLI e são ignorados na contagem dos passos visuais.
 
 Exemplo da API disponível nesta etapa, executado na raiz do repositório:
 
